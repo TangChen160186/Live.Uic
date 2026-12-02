@@ -1,0 +1,43 @@
+#include "lui_test.h"
+
+#include "lui/lui_types.h"
+
+#include <stdio.h>
+
+int lui_test_failures = 0;
+
+void lui_test_arena(void);
+void lui_test_math(void);
+void lui_test_color(void);
+void lui_test_drawlist(void);
+
+typedef struct test_case {
+    const char* name;
+    void (*fn)(void);
+} test_case;
+
+int main(void) {
+    const test_case cases[] = {
+        {"arena", lui_test_arena},
+        {"math", lui_test_math},
+        {"color", lui_test_color},
+        {"drawlist", lui_test_drawlist},
+    };
+
+    int failed_cases = 0;
+    for (size_t i = 0; i < LUI_ARRAY_COUNT(cases); ++i) {
+        int before = lui_test_failures;
+        printf("[ RUN ] %s\n", cases[i].name);
+        cases[i].fn();
+        if (lui_test_failures == before) {
+            printf("[ OK  ] %s\n", cases[i].name);
+        } else {
+            printf("[FAIL ] %s\n", cases[i].name);
+            ++failed_cases;
+        }
+    }
+
+    printf("\n%zu test function(s), %d failed, %d check failure(s)\n",
+           LUI_ARRAY_COUNT(cases), failed_cases, lui_test_failures);
+    return lui_test_failures ? 1 : 0;
+}

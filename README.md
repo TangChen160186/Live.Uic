@@ -1,0 +1,111 @@
+# Live.UI
+
+一个用 C11 写的、面向游戏引擎的 UI 框架。
+
+它的目标不是再做一个"全能 GUI 库"，而是提供一套**小而清晰、可替换**的 UI 基础设施：
+
+- **保留布局（retained layout）**：界面是一棵树，节点的位置和尺寸由布局系统计算并跨帧保留。
+- **立即绘制（immediate paint）**：每帧用普通 C 代码重新声明界面、发出绘制命令，不维护长期存在的"控件对象"。
+- **核心可抽离**：分配器、布局、样式、动画、字体、绘制命令流都可以替换。
+- **不绑定图形 API**：框架不包含 OpenGL/D3D/Vulkan 后端。后端只是 `examples/` 里的消费者。
+
+> 当前状态：第 2 章"DrawList 与空后端"已完成（命令流、裁剪栈、测试、终端示例）。
+> 第 1 章的分配器、Arena、几何与颜色已稳定。
+> 教程：[第 1 章](docs/chapters/01-core.md) · [第 2 章](docs/chapters/02-drawlist.md)。
+> 完整的架构与后续章节见 [docs/00-architecture.md](docs/00-architecture.md) 与 [docs/roadmap.md](docs/roadmap.md)。
+
+## 设计原则
+
+1. **数据与策略分离。** 节点树、布局结果、绘制命令是数据；布局算法、样式解析、动画曲线是策略。
+2. **帧内指针稳定。** 节点和帧内临时数据在一次 `begin_frame` / `end_frame` 之间不会因为扩容而移动。
+3. **绘制命令是唯一后端契约。** 后端只需要消费一个扁平的 `lui_draw_list`，不需要知道控件、布局或样式。
+4. **没有隐藏的全局状态。** 所有状态都在 `lui_context` 里；默认分配器/vtable 是只读的。
+5. **先能测试，再谈效果。** 核心模块不依赖窗口和 GPU，纯 C 单元测试即可验证。
+
+## 不是什么
+
+- 不是软光栅化器：我们只生成绘制命令，不画像素。
+- 不是窗口/输入库：窗口创建、鼠标键盘原始事件由宿主提供。
+- 不是开箱即用的控件全家桶：控件建立在核心之上，且可以替换。
+- 不是 C++ 框架：公共头文件保持 C11 可编译，避免 C++ 特性泄漏到接口。
+
+## 环境要求
+
+第一版只支持 **Windows + MSVC**：
+
+- Windows 10/11 x64
+- Visual Studio 2026（MSVC v145），安装"使用 C++ 的桌面开发"
+- [Premake 5](https://premake.github.io/)（`premake5` 在 `PATH` 中）
+
+如果使用 Visual Studio 2022，把 [premake5.lua](premake5.lua) 里的 `toolset "v145"` 改成 `"v143"`，并把生成命令换成 `premake5 vs2022`。
+
+## 构建与测试
+
+方式一：一键脚本
+
+```bat
+build.bat
+build\bin\Debug\liveui_tests.exe
+build\bin\Debug\null_backend.exe
+```
+
+方式二：手动
+
+```bat
+premake5 vs2026
+msbuild build\LiveUI.slnx /p:Configuration=Debug /p:Platform=x64
+build\bin\Debug\liveui_tests.exe
+build\bin\Debug\null_backend.exe
+```
+
+Release：
+
+```bat
+build.bat Release
+build\bin\Release\liveui_tests.exe
+build\bin\Release\null_backend.exe
+```
+
+生成的项目文件在 `build/`，不要提交；`premake5.lua` 才是构建配置的唯一来源。
+
+## 目录结构
+
+```
+include/lui/          公共头文件（使用者只需要 include 这里）
+  lui_types.h         基础类型、宏、lui_id
+  lui_alloc.h         分配器接口
+  lui_arena.h         线性分配器
+  lui_math.h          vec2 / rect
+  lui_color.h         颜色
+  lui_draw_list.h     绘制命令流与裁剪栈
+src/core/             核心实现
+tests/                不依赖 GPU 的单元测试
+docs/                 架构、路线图、分章教程
+build/                Premake/VS 生成物（忽略）
+examples/null_backend/  只打印命令的示例后端
+```
+
+## 路线图
+
+| 章节 | 内容 | 状态 |
+| --- | --- | --- |
+| 0 | 架构与约定 | 文档完成 |
+| 1 | 分配器、Arena、几何、颜色 | **完成** |
+| 2 | DrawList 与空后端 | **完成** |
+| 3 | Context、帧循环、输入 | 下一步 |
+| 4 | 节点树与 ID | 待开始 |
+| 5 | 布局系统 | 待开始 |
+| 6 | Paint 与控件基类 | 待开始 |
+| 7 | 样式系统 | 待开始 |
+| 8 | 文本与字体 | 待开始 |
+| 9 | 基础控件 | 待开始 |
+| 10 | 裁剪与滚动 | 待开始 |
+| 11 | 动画 | 待开始 |
+| 12 | 焦点与键盘 | 待开始 |
+| 13 | OpenGL 示例后端 | 待开始 |
+| 14 | 自定义布局/样式/动画 | 待开始 |
+| 15 | 性能与调试工具 | 待开始 |
+
+## 许可
+
+尚未选择许可证。在正式发布前请不要假定它可以用于商业项目。

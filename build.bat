@@ -10,15 +10,8 @@ cd /d "%~dp0"
 set "CONFIG=%~1"
 if "%CONFIG%"=="" set "CONFIG=Debug"
 
-where premake5 >nul 2>nul
-if errorlevel 1 (
-    echo [build] premake5 was not found in PATH.
-    echo [build] Download it from https://premake.github.io/ and put it in PATH.
-    exit /b 1
-)
-
 echo [build] Generating Visual Studio solution...
-premake5 vs2026
+call "%~dp0gen_vs.bat"
 if errorlevel 1 exit /b 1
 
 set "VSWHERE=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"
@@ -34,8 +27,8 @@ if not defined MSBUILD (
     exit /b 1
 )
 
-set "SLN=%CD%\build\LiveUI.sln"
-if not exist "%SLN%" set "SLN=%CD%\build\LiveUI.slnx"
+set "SLN=%CD%\build\LiveUI.slnx"
+if not exist "%SLN%" set "SLN=%CD%\build\LiveUI.sln"
 
 echo [build] Building %CONFIG% ^| x64...
 "%MSBUILD%" "%SLN%" /m /p:Configuration=%CONFIG% /p:Platform=x64

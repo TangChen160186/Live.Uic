@@ -35,13 +35,21 @@
 
 - Windows 10/11 x64
 - Visual Studio 2026（MSVC v145），安装"使用 C++ 的桌面开发"
-- [Premake 5](https://premake.github.io/)（`premake5` 在 `PATH` 中）
+- [Premake 5](https://premake.github.io/)（可选：`gen_vs.bat` 会使用 `tools\premake5` 或 `PATH` 中的 `premake5`，缺失时自动下载 5.0.0 到 `tools\premake5`）
 
-如果使用 Visual Studio 2022，把 [premake5.lua](premake5.lua) 里的 `toolset "v145"` 改成 `"v143"`，并把生成命令换成 `premake5 vs2022`。
+如果使用 Visual Studio 2022，把 [premake5.lua](premake5.lua) 里的 `toolset "v145"` 改成 `"v143"`，再运行 `gen_vs.bat vs2022`。
 
 ## 构建与测试
 
-方式一：一键脚本
+只生成 Visual Studio 解决方案（不编译）：
+
+```bat
+gen_vs.bat
+```
+
+默认生成 `build\LiveUI.slnx`，用 Visual Studio 2026 打开即可。找不到 `premake5` 时，首次运行会自动下载 5.0.0 到 `tools\premake5`（该目录已在 `.gitignore` 中）。VS 2022 用户先把 [premake5.lua](premake5.lua) 里的 toolset 改成 `v143`，再运行 `gen_vs.bat vs2022` 生成 `build\LiveUI.sln`。
+
+方式一：一键脚本（生成 + 编译）
 
 ```bat
 build.bat
@@ -49,7 +57,7 @@ build\bin\Debug\liveui_tests.exe
 build\bin\Debug\null_backend.exe
 ```
 
-方式二：手动
+方式二：手动（假设 `premake5` 在 `PATH` 中）
 
 ```bat
 premake5 vs2026
@@ -57,6 +65,8 @@ msbuild build\LiveUI.slnx /p:Configuration=Debug /p:Platform=x64
 build\bin\Debug\liveui_tests.exe
 build\bin\Debug\null_backend.exe
 ```
+
+如果 premake5 是 `gen_vs.bat` 下载的，把第一行换成 `tools\premake5\premake5.exe vs2026`。
 
 Release：
 
@@ -83,6 +93,7 @@ tests/                不依赖 GPU 的单元测试
 docs/                 架构、路线图、分章教程
 build/                Premake/VS 生成物（忽略）
 examples/null_backend/  只打印命令的示例后端
+tools/premake5/       gen_vs.bat 自动下载的 premake5（忽略）
 ```
 
 ## 路线图

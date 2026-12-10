@@ -4,6 +4,9 @@
 /out/
 /install/
 
+# Local premake5 downloaded by gen_vs.bat
+/tools/
+
 # Binary output
 *.exe
 *.pdb

@@ -1,15 +1,21 @@
 /*
  * 空后端示例：不创建窗口、不接触任何图形 API，只把 draw list 打印出来。
  *
- * 这是"后端只是 draw list 的消费者"的最小证明。真正的 OpenGL 后端
- * 会在第 13 章实现；它和这个文件读取的是同一份命令流。
+ * 第 6 章起，这个示例也走完整的帧流水线：
+ *   begin_frame → 声明 panel/label → end_frame（剪枝 → 布局 → paint）→ 打印命令。
+ *
+ * 真正的 OpenGL 后端会在第 13 章实现；它和这个文件读取的是同一份命令流。
  *
  * 运行：
  *     build\bin\Debug\null_backend.exe
  */
+#include "lui/lui_context.h"
 #include "lui/lui_draw_list.h"
+#include "lui/lui_layout.h"
+#include "lui/lui_widgets.h"
 
 #include <stdio.h>
+#include <string.h>
 
 static const char* kind_name(uint32_t kind) {
     switch (kind) {
@@ -62,54 +68,43 @@ static void print_command(const lui_draw_cmd* cmd, uint32_t index) {
 }
 
 int main(void) {
-    lui_draw_list list;
-    lui_draw_list_init(&list, NULL, lui_rect_make(0.0f, 0.0f, 320.0f, 200.0f));
+    lui_context_desc desc;
+    memset(&desc, 0, sizeof(desc));
+    desc.base_clip = lui_rect_make(0.0f, 0.0f, 320.0f, 200.0f);
 
-    /* 背景和面板：没有裁剪。 */
-    lui_draw_rect(&list, lui_rect_make(0.0f, 0.0f, 320.0f, 200.0f),
-                  lui_color_rgb(0x151A22));
-    lui_draw_rect_ex(&list, lui_rect_make(16.0f, 16.0f, 288.0f, 80.0f),
-                     lui_color_rgb(0x232B3A), 8.0f, 1.0f,
-                     lui_color_rgb(0x3A4A63));
-
-    /* 面板内部的裁剪：超出面板的矩形不会进入命令流。 */
-    if (!lui_draw_list_push_clip(&list,
-                                 lui_rect_make(16.0f, 16.0f, 288.0f, 80.0f))) {
-        fprintf(stderr, "clip stack overflow\n");
-        lui_draw_list_destroy(&list);
+    lui_context* ctx = lui_context_create(&desc);
+    if (!ctx) {
+        fprintf(stderr, "failed to create context\n");
         return 1;
     }
-    lui_draw_rect(&list, lui_rect_make(24.0f, 24.0f, 120.0f, 32.0f),
-                  lui_color_rgb(0x4F8CFF));
-    lui_draw_rect(&list, lui_rect_make(400.0f, 24.0f, 80.0f, 32.0f),
-                  lui_color_rgb(0xFF0000)); /* 被裁剪，不会打印 */
-    lui_draw_list_pop_clip(&list);
 
-    /* 文字：本章只造两个假字形，证明 TEXT 命令的负载指针和数量。 */
-    lui_glyph glyphs[2];
-    glyphs[0].rect = lui_rect_make(24.0f, 64.0f, 8.0f, 8.0f);
-    glyphs[0].uv = lui_rect_make(0.0f, 0.0f, 0.25f, 0.25f);
-    glyphs[1].rect = lui_rect_make(32.0f, 64.0f, 8.0f, 8.0f);
-    glyphs[1].uv = lui_rect_make(0.25f, 0.0f, 0.25f, 0.25f);
-    lui_draw_text(&list, lui_rect_make(24.0f, 64.0f, 16.0f, 8.0f),
-                  lui_color_rgb(0xE8EEF8), 3u, glyphs, 2u);
+    lui_stack_params params = lui_stack_params_default();
+    params.gap = 8.0f;
+    params.padding = lui_inset_all(16.0f);
 
-    /* 图像：纹理句柄和 UV 都只是数据，后端才知道 7 代表什么。 */
-    lui_draw_image(&list, lui_rect_make(280.0f, 24.0f, 16.0f, 16.0f), 7u,
-                   lui_rect_make(0.5f, 0.5f, 0.25f, 0.25f),
-                   lui_color_white());
+    lui_begin_frame(ctx, NULL, 1.0f / 60.0f);
 
-    /* 自定义命令：给后端留的扩展口。 */
-    int payload = 42;
-    lui_draw_custom(&list, lui_rect_make(24.0f, 120.0f, 120.0f, 24.0f), 100u,
-                    &payload, (uint32_t)sizeof(payload), lui_color_white());
+    lui_node* panel = lui_panel_begin(ctx, "panel");
+    if (!panel) {
+        fprintf(stderr, "failed to declare panel\n");
+        lui_context_destroy(ctx);
+        return 1;
+    }
+    lui_node_set_layout(panel, &lui_layout_stack_iface, &params);
 
-    printf("[null_backend] %u command(s), clip depth=%u\n", list.count,
-           list.clip_depth);
-    for (uint32_t i = 0; i < list.count; ++i) {
-        print_command(&list.cmds[i], i);
+    lui_label(ctx, "title", "Live.UI");
+    lui_label(ctx, "subtitle", "panel + label from the tree");
+
+    lui_panel_end(ctx);
+    lui_end_frame(ctx);
+
+    lui_draw_list* list = &ctx->draw_list;
+    printf("[null_backend] %u command(s), clip depth=%u\n", list->count,
+           list->clip_depth);
+    for (uint32_t i = 0; i < list->count; ++i) {
+        print_command(&list->cmds[i], i);
     }
 
-    lui_draw_list_destroy(&list);
+    lui_context_destroy(ctx);
     return 0;
 }

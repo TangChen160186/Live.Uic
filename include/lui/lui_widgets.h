@@ -28,6 +28,14 @@
 lui_node* lui_panel_begin(lui_context* ctx, const char* key);
 void lui_panel_end(lui_context* ctx);
 
+/*
+ * clip：通用裁剪容器。默认纵向 stack；不画背景，只把子节点裁剪到自己的
+ * world_rect。调用者可以在 begin 之后设置 preferred_size / 布局。
+ * 嵌套裁剪的有效矩形是"自己的矩形 ∩ 父裁剪"。
+ */
+lui_node* lui_clip_begin(lui_context* ctx, const char* key);
+void lui_clip_end(lui_context* ctx);
+
 /* label：叶节点，文本由调用者借用到本帧 end_frame。 */
 lui_node* lui_label(lui_context* ctx, const char* key, const char* text);
 
@@ -77,5 +85,15 @@ bool lui_text_input(lui_context* ctx, const char* key, char* buffer,
 lui_node* lui_scroll_view_begin(lui_context* ctx, const char* key,
                                 float height);
 void lui_scroll_view_end(lui_context* ctx);
+
+/* 当前滚动偏移（像素，>=0）；node 不是 scroll_view 时返回 0。 */
+float lui_scroll_view_offset(const lui_node* node);
+
+/*
+ * 直接设置滚动偏移，并按当前 content_size/world_rect 夹取。
+ * 用于"滚到顶部/底部"或宿主的程序化滚动；返回 false 表示 node 不是
+ * scroll_view。内容尺寸来自上一帧，所以内容刚变化时可能有一帧延迟。
+ */
+bool lui_scroll_view_set_offset(lui_node* node, float offset);
 
 #endif /* LUI_WIDGETS_H */

@@ -177,6 +177,22 @@ lui_node* lui_panel_begin(lui_context* ctx, const char* key) {
 
 void lui_panel_end(lui_context* ctx) { lui_node_end(ctx); }
 
+lui_node* lui_clip_begin(lui_context* ctx, const char* key) {
+    lui_node* node = lui_node_begin_str(ctx, key);
+    if (!node) {
+        return NULL;
+    }
+
+    widget_reset_user(ctx, node);
+    node->paint = NULL;
+    node->flags |= LUI_NODE_FLAG_CLIP;
+    /* 没有背景的容器；默认纵向 stack，调用者可以换成别的布局。 */
+    lui_node_set_layout(node, &lui_layout_stack_iface, NULL);
+    return node;
+}
+
+void lui_clip_end(lui_context* ctx) { lui_node_end(ctx); }
+
 lui_node* lui_label(lui_context* ctx, const char* key, const char* text) {
     lui_node* node = lui_node_begin_str(ctx, key);
     if (!node) {
@@ -802,3 +818,37 @@ lui_node* lui_scroll_view_begin(lui_context* ctx, const char* key,
 }
 
 void lui_scroll_view_end(lui_context* ctx) { lui_node_end(ctx); }
+
+static scroll_state* scroll_state_of(lui_node* node) {
+    if (!node || !node->user || node->user_destroy != scroll_state_destroy) {
+        return NULL;
+    }
+    return (scroll_state*)node->user;
+}
+
+float lui_scroll_view_offset(const lui_node* node) {
+    const scroll_state* state = scroll_state_of((lui_node*)node);
+    return state ? state->offset : 0.0f;
+}
+
+bool lui_scroll_view_set_offset(lui_node* node, float offset) {
+    scroll_state* state = scroll_state_of(node);
+    if (!state) {
+        return false;
+    }
+
+    float max_offset = node->content_size.y - node->world_rect.h;
+    if (max_offset < 0.0f) {
+        max_offset = 0.0f;
+    }
+    if (offset < 0.0f) {
+        offset = 0.0f;
+    }
+    if (offset > max_offset) {
+        offset = max_offset;
+    }
+
+    state->offset = offset;
+    node->scroll = lui_v2(0.0f, offset);
+    return true;
+}

@@ -505,6 +505,7 @@ tests/
 - 第 7 章（已完成）：`lui_style` + set_mask、默认主题、继承/实例覆盖/状态派生；样式 padding 在布局前解析并与布局参数相加；panel/label 改用 `style_override`。
 - 第 8 章（已完成）：UTF-8 编解码、`lui_font_iface`（行高/测量/字形/纹理）、显式换行与对齐的文本布局、frame arena 字形负载、内置调试字体；label 保存借用文本并生成 TEXT 命令。
 - 第 9 章（已完成）：命中测试与 hot/active/focus、button/checkbox/slider/text_input/scroll_view、`CLIP` 裁剪传播、`scroll`/`content_size` 与 `allow_overflow` 滚动容器。
+- 第 10 章（已完成）：有效裁剪沿树传播（自身 `world_rect` ∩ 父裁剪）、`lui_clip_begin`、滚动偏移读写与 clamp、paint/命中测试共用裁剪。
 - 后续章节按路线图推进。
 
 每一章都遵守同一个节奏：**先定义契约 → 写最小实现 → 用测试/示例验证 → 再扩展**。

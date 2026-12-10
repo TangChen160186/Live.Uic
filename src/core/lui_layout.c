@@ -324,7 +324,8 @@ void lui_layout_arrange(lui_node* node, lui_rect final_rect) {
     iface->arrange(node, final_rect);
 }
 
-void lui_layout_update_world(lui_node* node, lui_vec2 parent_world_pos) {
+static void update_world_rec(lui_node* node, lui_vec2 parent_world_pos,
+                             lui_rect parent_clip) {
     if (!node) {
         return;
     }
@@ -333,8 +334,19 @@ void lui_layout_update_world(lui_node* node, lui_vec2 parent_world_pos) {
                                      node->rect.y + parent_world_pos.y,
                                      node->rect.w, node->rect.h);
 
+    /*
+     * CLIP 节点存的是"有效裁剪矩形"：自己的 world_rect 与父裁剪的交集。
+     * 嵌套裁剪因此逐层收窄，paint 和命中测试都直接使用这个结果。
+     */
+    lui_rect child_clip = parent_clip;
     if (node->flags & LUI_NODE_FLAG_CLIP) {
-        node->clip_rect = node->world_rect;
+        lui_rect clipped;
+        if (lui_rect_intersect(parent_clip, node->world_rect, &clipped)) {
+            node->clip_rect = clipped;
+        } else {
+            node->clip_rect = lui_rect_make(0.0f, 0.0f, 0.0f, 0.0f);
+        }
+        child_clip = node->clip_rect;
     }
 
     /*
@@ -345,8 +357,14 @@ void lui_layout_update_world(lui_node* node, lui_vec2 parent_world_pos) {
                                    node->world_rect.y - node->scroll.y);
     for (lui_node* child = node->first_child; child;
          child = child->next_sibling) {
-        lui_layout_update_world(child, child_parent);
+        update_world_rec(child, child_parent, child_clip);
     }
+}
+
+void lui_layout_update_world(lui_node* node, lui_vec2 parent_world_pos) {
+    /* 手工调用时没有父裁剪：使用足够大的矩形，等价于不裁剪。 */
+    update_world_rec(node, parent_world_pos,
+                     lui_rect_make(-1.0e9f, -1.0e9f, 2.0e9f, 2.0e9f));
 }
 
 void lui_layout_run(lui_context* ctx) {
@@ -380,6 +398,6 @@ void lui_layout_run(lui_context* ctx) {
     lui_vec2 viewport_pos = lui_v2(viewport.x, viewport.y);
     for (lui_node* child = ctx->root.first_child; child;
          child = child->next_sibling) {
-        lui_layout_update_world(child, viewport_pos);
+        update_world_rec(child, viewport_pos, viewport);
     }
 }

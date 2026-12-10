@@ -501,7 +501,7 @@ tests/
 - 第 3 章（已完成）：`lui_context`、帧生命周期、输入快照。
 - 第 4 章（已完成）：节点树、ID、声明/剪枝；声明顺序即兄弟顺序，复用节点移动到父末尾。
 - 第 5 章（已完成）：布局接口 measure/arrange、none/stack、`world_rect`；根默认 overlay，给根设 stack 可排列顶层子节点。
-- 第 6 章：paint 遍历 + 第一个可见控件（panel/label）。
+- 第 6 章（已完成）：先序 paint 遍历、`lui_paint_ctx`、裁剪栈、panel/label；paint 辅助函数用 `lui_paint_*` 前缀，避免和 draw list 的 `lui_draw_rect` 重名。
 - 后续章节按路线图推进。
 
 每一章都遵守同一个节奏：**先定义契约 → 写最小实现 → 用测试/示例验证 → 再扩展**。

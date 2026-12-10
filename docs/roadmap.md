@@ -6,7 +6,7 @@
 2. 跑通这一章的测试/示例；
 3. 指出这一层对外暴露的契约，以及它**不**负责什么。
 
-> 状态：第 0、1、2 章完成。第 3 章是下一步。
+> 状态：第 0–3 章完成。第 4 章是下一步。
 
 ## 第 0 章：架构与约定
 
@@ -38,15 +38,15 @@
 - **检查点**：能写一个只依赖 `lui_draw_list` 的"后端"，把一帧 UI 画成终端日志。
 - **不做什么**：不引入任何 GL 头文件；不实现真实字体。
 
-## 第 3 章：Context 与帧循环
+## [第 3 章：Context 与帧循环](chapters/03-context.md)（已完成）
 
 - **目标**：让框架有明确的生命周期。
-- **内容**：
-  - `lui_context_desc`：allocator、style、font、layout 默认值；
-  - `lui_context_create/destroy`；
-  - `lui_begin_frame(ctx, input, dt)` / `lui_end_frame(ctx)`；
-  - 帧 arena 重置时机；
-  - 一个不创建窗口的测试：跑 3 帧，检查内存与状态。
+- **产出**：
+  - `lui_context`：allocator、帧 arena、draw list、输入快照、帧计数；
+  - `lui_context_desc`：allocator、base_clip、frame_arena_size，以及后续章节的 layout/style/font 默认策略；
+  - `lui_context_create/destroy`，所有内存走同一个 allocator，失败路径不泄漏；
+  - `lui_begin_frame(ctx, input, dt)` / `lui_end_frame(ctx)`：每次 begin 重置帧 arena 和 draw list，end 后命令仍可提交；
+  - 测试：3 帧生命周期、arena 扩容/回收、分配失败注入、零泄漏。
 - **检查点**：连续调用帧函数不泄漏、不崩溃；draw list 在 `end_frame` 后可用。
 
 ## 第 4 章：节点树与 ID

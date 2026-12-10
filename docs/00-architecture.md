@@ -498,7 +498,7 @@ tests/
 
 - 第 1 章：核心层（types/alloc/arena/math/color）。
 - 第 2 章（已完成）：`lui_draw_list` + 一个"空后端"（把命令打印出来），先把后端契约固定下来。
-- 第 3 章：`lui_context`、帧生命周期、输入快照。
+- 第 3 章（已完成）：`lui_context`、帧生命周期、输入快照。
 - 第 4 章：节点树、ID、声明/剪枝。
 - 第 5 章：布局接口 + stack 布局。
 - 第 6 章：paint 遍历 + 第一个可见控件（panel/label）。

@@ -500,7 +500,7 @@ tests/
 - 第 2 章（已完成）：`lui_draw_list` + 一个"空后端"（把命令打印出来），先把后端契约固定下来。
 - 第 3 章（已完成）：`lui_context`、帧生命周期、输入快照。
 - 第 4 章（已完成）：节点树、ID、声明/剪枝；声明顺序即兄弟顺序，复用节点移动到父末尾。
-- 第 5 章：布局接口 + stack 布局。
+- 第 5 章（已完成）：布局接口 measure/arrange、none/stack、`world_rect`；根默认 overlay，给根设 stack 可排列顶层子节点。
 - 第 6 章：paint 遍历 + 第一个可见控件（panel/label）。
 - 后续章节按路线图推进。
 

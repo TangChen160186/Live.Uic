@@ -9,9 +9,9 @@
 - **核心可抽离**：分配器、布局、样式、动画、字体、绘制命令流都可以替换。
 - **不绑定图形 API**：框架不包含 OpenGL/D3D/Vulkan 后端。后端只是 `examples/` 里的消费者。
 
-> 当前状态：第 6 章"Paint 与首批控件"已完成（先序绘制、裁剪栈、panel/label、空后端接上）。
-> 第 1–5 章的分配器、Arena、几何、颜色、命令流、帧循环、节点树与布局已稳定。
-> 教程：[第 1 章](docs/chapters/01-core.md) · [第 2 章](docs/chapters/02-drawlist.md) · [第 3 章](docs/chapters/03-context.md) · [第 4 章](docs/chapters/04-node-tree.md) · [第 5 章](docs/chapters/05-layout.md) · [第 6 章](docs/chapters/06-paint.md)。
+> 当前状态：第 7 章"样式系统"已完成（`lui_style` + set_mask、默认主题、状态派生、样式 padding 进入布局、panel/label 改用样式）。
+> 第 1–6 章的分配器、Arena、几何、颜色、命令流、帧循环、节点树、布局与 paint 已稳定。
+> 教程：[第 1 章](docs/chapters/01-core.md) · [第 2 章](docs/chapters/02-drawlist.md) · [第 3 章](docs/chapters/03-context.md) · [第 4 章](docs/chapters/04-node-tree.md) · [第 5 章](docs/chapters/05-layout.md) · [第 6 章](docs/chapters/06-paint.md) · [第 7 章](docs/chapters/07-style.md)。
 > 完整的架构与后续章节见 [docs/00-architecture.md](docs/00-architecture.md) 与 [docs/roadmap.md](docs/roadmap.md)。
 
 ## 设计原则
@@ -92,6 +92,7 @@ include/lui/          公共头文件（使用者只需要 include 这里）
   lui_node.h          节点树、ID 与帧访问标记
   lui_layout.h        measure/arrange 布局接口、none 与 stack
   lui_paint.h         paint 遍历、绘制回调与裁剪辅助
+  lui_style.h         样式属性包、状态位与解析策略
   lui_widgets.h       panel / label 等内置控件
 src/core/             核心实现
 src/widgets/          内置控件实现
@@ -113,8 +114,8 @@ tools/premake5/       gen_vs.bat 自动下载的 premake5（忽略）
 | 4 | 节点树与 ID | **完成** |
 | 5 | 布局系统 | **完成** |
 | 6 | Paint 与控件基类 | **完成** |
-| 7 | 样式系统 | 下一步 |
-| 8 | 文本与字体 | 待开始 |
+| 7 | 样式系统 | **完成** |
+| 8 | 文本与字体 | 下一步 |
 | 9 | 基础控件 | 待开始 |
 | 10 | 裁剪与滚动 | 待开始 |
 | 11 | 动画 | 待开始 |

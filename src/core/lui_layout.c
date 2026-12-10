@@ -60,19 +60,33 @@ const lui_layout_iface lui_layout_none_iface = {"none", none_measure,
  * stack：单行/单列
  * ---------------------------------------------------------------------- */
 
+/*
+ * stack 的内边距 = 布局参数自身的 padding + 解析后的样式 padding。
+ * 样式 padding 让主题/控件外观可以参与布局，而不必改布局数据。
+ */
+static lui_inset stack_total_padding(const lui_node* node,
+                                     const lui_stack_params* params) {
+    lui_inset style_padding = node ? node->style.padding : lui_inset_all(0.0f);
+    return lui_inset_make(params->padding.left + style_padding.left,
+                          params->padding.top + style_padding.top,
+                          params->padding.right + style_padding.right,
+                          params->padding.bottom + style_padding.bottom);
+}
+
 static lui_vec2 stack_measure(lui_node* node, lui_vec2 available) {
     lui_stack_params fallback;
     const lui_stack_params* params = stack_params(node, &fallback);
+    const lui_inset padding = stack_total_padding(node, params);
 
     bool horizontal = params->direction == LUI_STACK_HORIZONTAL;
     lui_vec2 content = available;
     if (content.x >= 0.0f) {
-        content.x = sanitize_size(content.x - params->padding.left -
-                                  params->padding.right);
+        content.x =
+            sanitize_size(content.x - padding.left - padding.right);
     }
     if (content.y >= 0.0f) {
-        content.y = sanitize_size(content.y - params->padding.top -
-                                  params->padding.bottom);
+        content.y =
+            sanitize_size(content.y - padding.top - padding.bottom);
     }
 
     float main_total = 0.0f;
@@ -108,8 +122,8 @@ static lui_vec2 stack_measure(lui_node* node, lui_vec2 available) {
     float width = horizontal ? main_total : cross_max;
     float height = horizontal ? cross_max : main_total;
 
-    width += params->padding.left + params->padding.right;
-    height += params->padding.top + params->padding.bottom;
+    width += padding.left + padding.right;
+    height += padding.top + padding.bottom;
 
     /* preferred_size 作为容器的最小尺寸。 */
     width = LUI_MAX(width, node->preferred_size.x);
@@ -132,7 +146,8 @@ static void stack_arrange(lui_node* node, lui_rect final_rect) {
     const lui_stack_params* params = stack_params(node, &fallback);
 
     bool horizontal = params->direction == LUI_STACK_HORIZONTAL;
-    lui_rect content = sanitize_rect(lui_rect_inset_by(node->rect, params->padding));
+    lui_rect content = sanitize_rect(
+        lui_rect_inset_by(node->rect, stack_total_padding(node, params)));
 
     float main_start = horizontal ? content.x - node->rect.x
                                   : content.y - node->rect.y;

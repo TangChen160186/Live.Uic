@@ -6,7 +6,7 @@
 2. 跑通这一章的测试/示例；
 3. 指出这一层对外暴露的契约，以及它**不**负责什么。
 
-> 状态：第 0–6 章完成。第 7 章是下一步。
+> 状态：第 0–7 章完成。第 8 章是下一步。
 
 ## 第 0 章：架构与约定
 
@@ -90,15 +90,19 @@
 - **检查点**：一棵 panel + label 的树能生成有顺序的 rect 命令；命令的 `clip` 是完整裁剪矩形，后端直接设 scissor。
 - **不做什么**：不做样式系统、真实文本、节点级裁剪、命中测试与批处理；分别留给第 7、8、10、9、13 章。
 
-## 第 7 章：样式系统
+## [第 7 章：样式系统](chapters/07-style.md)（已完成）
 
 - **目标**：颜色、间距、字体大小不再硬编码。
-- **内容**：
-  - `lui_style` + `set_mask`；
-  - 默认主题、按状态（hover/pressed/disabled）解析；
-  - 样式 → 布局参数（padding）的传递；
-  - 实例覆盖与继承规则。
-- **检查点**：同一个按钮在 normal/hover/pressed 下生成不同颜色，但布局不变（或按设计变化）。
+- **产出**：
+  - `lui_style`：`set_mask` 位掩码 + background/color/border_color/border_width/radius/padding/font/font_size；
+  - `lui_style_iface`：默认策略为"继承父样式 → 应用 `style_override` → 按状态派生"；
+  - `lui_state`：HOVERED/PRESSED/FOCUSED/DISABLED 位掩码，可组合；默认解析器给出确定的颜色变化（hover 提亮、pressed 压暗、focused 边框、disabled 降 alpha）；
+  - `lui_style_run` 在 `end_frame` 中布局之前先序遍历；根从默认主题开始；
+  - 样式 padding 与 `layout.data` 的 padding 相加后参与 stack 的 measure/arrange；
+  - `panel`/`label` 的外观改为 `style_override`，paint 只读 `node->style`；
+  - 测试：默认主题、实例覆盖、继承、状态派生、padding 进入布局、帧内零分配（6 组）。
+- **检查点**：同一个节点在 normal/hover/pressed 下解析出不同颜色；设置样式 padding 后子节点矩形偏移，而改变颜色/圆角/边框不改变布局。
+- **不做什么**：不做过渡动画、CSS 式选择器/层叠、文本排版与命中测试；分别留给第 11、8、9 章。
 
 ## 第 8 章：文本与字体
 

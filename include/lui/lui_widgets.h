@@ -1,8 +1,8 @@
 /*
  * Live.UI - 第一批内置控件
  *
- * 这一章的控件只做两件事：设置布局/尺寸，安装一个 paint 回调。
- * 颜色先写死，第 7 章会把它们搬到样式系统。
+ * 控件负责设置布局/尺寸、安装 paint 回调，并把默认外观写进
+ * node->style_override；调用者可以在 *_begin 之后覆盖单个样式字段。
  */
 #ifndef LUI_WIDGETS_H
 #define LUI_WIDGETS_H

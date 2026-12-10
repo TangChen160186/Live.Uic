@@ -1,5 +1,7 @@
 #include "lui/lui_context.h"
 
+#include "lui/lui_style.h"
+
 #include <string.h>
 
 /*
@@ -101,12 +103,14 @@ void lui_end_frame(lui_context* ctx) {
     }
 
     /*
-     * 顺序固定：剪枝 → 布局 → paint。paint 只读树，命令写进 draw list；
+     * 顺序固定：剪枝 → 样式 → 布局 → paint。样式必须早于布局，因为
+     * padding / font_size 会影响 measure；paint 只读树，命令写进 draw list。
      * 返回后 draw list 仍然可读，宿主可以继续提交或检查命令。
      */
     LUI_ASSERT(ctx->current == &ctx->root);
     ctx->current = &ctx->root;
     lui_node_prune(ctx);
+    lui_style_run(ctx);
     lui_layout_run(ctx);
     lui_paint_run(ctx);
 

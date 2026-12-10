@@ -21,6 +21,7 @@ void lui_test_widgets(void);
 void lui_test_clip(void);
 void lui_test_motion(void);
 void lui_test_animation(void);
+void lui_test_focus(void);
 
 typedef struct test_case {
     const char* name;
@@ -44,6 +45,7 @@ int main(void) {
         {"clip", lui_test_clip},
         {"motion", lui_test_motion},
         {"animation", lui_test_animation},
+        {"focus", lui_test_focus},
     };
 
     int failed_cases = 0;

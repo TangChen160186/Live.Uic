@@ -139,7 +139,8 @@ static lui_node* node_activate(lui_context* ctx, lui_node* parent,
     /* 每帧状态清零；控件在自己的声明阶段重新设置。 */
     node->flags &= ~(uint32_t)(LUI_NODE_FLAG_INTERACTIVE |
                                LUI_NODE_FLAG_CLIP | LUI_NODE_FLAG_DISABLED |
-                               LUI_NODE_FLAG_HIDDEN);
+                               LUI_NODE_FLAG_HIDDEN |
+                               LUI_NODE_FLAG_FOCUSABLE);
     node->state = LUI_STATE_NORMAL;
     node->scroll = lui_v2(0.0f, 0.0f);
     node->clip_rect = lui_rect_make(0.0f, 0.0f, 0.0f, 0.0f);
@@ -361,6 +362,13 @@ static void prune_children(lui_context* ctx, lui_node* parent) {
 
         if (!(child->flags & LUI_NODE_FLAG_VISITED)) {
             /* 延迟删除：整个声明阶段已经结束，现在摘除并释放子树。 */
+            if (child->id == ctx->active_id) {
+                ctx->active_id = LUI_ID_NONE;
+            }
+            if (child->id == ctx->focus_id) {
+                /* 先记下最近的祖先；end_frame 的 focus_resolve 会再验证。 */
+                ctx->focus_id = child->parent ? child->parent->id : LUI_ID_NONE;
+            }
             node_unlink(child);
             destroy_subtree(ctx, child);
         } else {

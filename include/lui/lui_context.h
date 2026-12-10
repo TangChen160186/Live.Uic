@@ -58,6 +58,7 @@ struct lui_motion_iface;
 #define LUI_KEY_TAB 0x09u
 #define LUI_KEY_ENTER 0x0Du
 #define LUI_KEY_ESCAPE 0x1Bu
+#define LUI_KEY_SPACE 0x20u
 #define LUI_KEY_END 0x23u
 #define LUI_KEY_HOME 0x24u
 #define LUI_KEY_LEFT 0x25u
@@ -65,6 +66,9 @@ struct lui_motion_iface;
 #define LUI_KEY_RIGHT 0x27u
 #define LUI_KEY_DOWN 0x28u
 #define LUI_KEY_DELETE 0x2Eu
+
+/* 文本光标哨兵：焦点刚落到文本控件上时，光标放到文本末尾。 */
+#define LUI_TEXT_CURSOR_NONE ((size_t)-1)
 
 _Static_assert(LUI_KEY_WORD_COUNT * 32u == LUI_KEY_COUNT,
                "key bitmap word count does not match LUI_KEY_COUNT");

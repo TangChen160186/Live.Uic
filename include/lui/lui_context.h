@@ -22,6 +22,7 @@
 #include "lui_alloc.h"
 #include "lui_arena.h"
 #include "lui_draw_list.h"
+#include "lui_node.h"
 
 /*
  * 后续章节定义的策略接口。这里只前置声明 struct tag，不引入布局/样式/
@@ -106,6 +107,9 @@ typedef struct lui_context {
     lui_arena frame_arena;   /* 每帧 begin_frame 时 reset */
     lui_draw_list draw_list; /* 每帧 begin_frame 时 reset，end_frame 后可提交 */
 
+    lui_node root;     /* 内嵌树根；id=0，flags=LUI_NODE_FLAG_ROOT */
+    lui_node* current; /* 当前父节点：begin_frame 指向 root，begin/end 时移动 */
+
     const struct lui_layout_iface* layout;
     const struct lui_style_iface* style;
     const struct lui_font_iface* font;
@@ -137,10 +141,11 @@ void lui_context_destroy(lui_context* ctx);
 void lui_begin_frame(lui_context* ctx, const lui_input* input, float dt);
 
 /*
- * 结束一帧。当前实现只清除 in_frame；后续章节会在这里依次执行
- * 剪枝、布局、paint。draw list 在返回后仍然有效，宿主可以提交。
+ * 结束一帧。当前实现先剪枝节点树，再清除 in_frame；后续章节会在这里
+ * 依次接上布局和 paint。draw list 在返回后仍然有效，宿主可以提交。
  *
- * 必须与 begin_frame 成对；Debug 下未 begin 就 end 会断言。
+ * 必须与 begin_frame 成对，且所有 lui_node_begin 都已 lui_node_end。
+ * Debug 下未 begin 就 end、或仍有未闭合节点会断言。
  */
 void lui_end_frame(lui_context* ctx);
 

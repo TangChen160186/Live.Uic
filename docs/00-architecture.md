@@ -509,6 +509,7 @@ tests/
 - 第 11 章（已完成）：通道动画（x/y/w/h/opacity/color）、`lui_motion_iface` 线性/缓动/弹簧、重定向与完成回调、动画在布局前推进。
 - 第 12 章（已完成）：`FOCUSABLE` 标记、Tab/Shift+Tab 前序遍历与环绕、Enter/Space 激活、删除后的焦点回退、焦点样式复用 `LUI_STATE_FOCUSED`。
 - 第 13 章（已完成）：Win32 + WGL + OpenGL 1.1 示例后端；draw list → 顶点批次、GDI 字体图集、命令 clip → `glScissor`、Win32 输入映射；`liveui` 不链接 GL。
+- 第 14 章（已完成）：只用公共头文件与回调实现环形布局、斑马样式解析器、step 运动曲线和 gauge 控件；自定义负载走 `LUI_DRAW_CUSTOM` + frame arena，未修改库源码。
 - 后续章节按路线图推进。
 
 每一章都遵守同一个节奏：**先定义契约 → 写最小实现 → 用测试/示例验证 → 再扩展**。

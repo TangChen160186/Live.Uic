@@ -87,7 +87,8 @@ typedef struct lui_input {
  *
  * frame_arena_size 是帧 arena 第一块 chunk 的容量；0 表示 4096 字节。
  *
- * layout/style/font 是后续章节的默认策略；本章只保存指针，不调用。
+ * layout/style/font 是默认策略；为 NULL 时布局用 none/overlay、样式用
+ * 默认主题、字体留空（第 8 章接入）。
  */
 typedef struct lui_context_desc {
     const lui_allocator* allocator;

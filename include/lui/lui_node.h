@@ -14,6 +14,7 @@
 #include "lui_layout.h"
 #include "lui_math.h"
 #include "lui_paint.h"
+#include "lui_style.h"
 #include "lui_types.h"
 
 struct lui_context;
@@ -47,6 +48,9 @@ typedef struct lui_node {
     lui_layout layout;       /* 布局策略；iface=NULL 等价 none */
     lui_vec2 preferred_size; /* 期望尺寸：none 使用；stack 作为最小尺寸 */
     lui_paint_fn paint;      /* 控件绘制回调；NULL 表示不绘制 */
+
+    lui_style style;          /* 本帧解析结果；帧末布局前由 lui_style_run 写入 */
+    lui_style style_override; /* 声明阶段设置的实例覆盖；解析后仍保留 */
 
     lui_rect rect;       /* 父坐标；第 5 章布局写入 */
     lui_rect world_rect; /* 屏幕坐标；第 5 章布局写入 */

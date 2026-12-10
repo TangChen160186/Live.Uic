@@ -45,4 +45,8 @@
 typedef uint32_t lui_id;
 #define LUI_ID_NONE ((lui_id)0)
 
+/* 字体句柄。0 表示无字体；具体解释由字体后端决定（第 8 章）。 */
+typedef uint64_t lui_font_id;
+#define LUI_FONT_NONE ((lui_font_id)0)
+
 #endif /* LUI_TYPES_H */

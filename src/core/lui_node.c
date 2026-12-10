@@ -5,6 +5,98 @@
 #include <string.h>
 
 /* -------------------------------------------------------------------------
+ * 节点池（第 15 章，可选）
+ *
+ * block_size=0 时完全走逐节点 lui_alloc；大于 0 时一次分配一个 block，
+ * 节点释放后挂到 free_list，等 context_destroy 再统一归还 block。
+ * ---------------------------------------------------------------------- */
+
+typedef struct node_block {
+    struct node_block* next;
+    uint32_t used;
+    uint32_t capacity;
+    lui_node nodes[]; /* flexible array：capacity 个节点紧随其后 */
+} node_block;
+
+typedef struct node_pool {
+    node_block* blocks;
+    lui_node* free_list;
+    uint32_t block_size;
+} node_pool;
+
+static lui_node* node_pool_alloc(lui_context* ctx) {
+    node_pool* pool = (node_pool*)ctx->node_pool;
+
+    if (!pool) {
+        pool = (node_pool*)lui_alloc(&ctx->allocator, sizeof(*pool),
+                                     LUI_ALIGNOF(node_pool));
+        if (!pool) {
+            return NULL;
+        }
+        memset(pool, 0, sizeof(*pool));
+        pool->block_size = ctx->node_pool_block_size;
+        ctx->node_pool = pool;
+    }
+
+    if (pool->free_list) {
+        lui_node* node = pool->free_list;
+        pool->free_list = node->next_sibling;
+        return node;
+    }
+
+    node_block* block = pool->blocks;
+    if (!block || block->used == block->capacity) {
+        size_t bytes = sizeof(*block) +
+                       (size_t)pool->block_size * sizeof(lui_node);
+        node_block* fresh = (node_block*)lui_alloc(
+            &ctx->allocator, bytes, LUI_ALIGNOF(node_block));
+        if (!fresh) {
+            return NULL;
+        }
+        fresh->next = pool->blocks;
+        fresh->used = 0;
+        fresh->capacity = pool->block_size;
+        pool->blocks = fresh;
+        block = fresh;
+    }
+
+    return &block->nodes[block->used++];
+}
+
+static void node_pool_push(lui_context* ctx, lui_node* node) {
+    node_pool* pool = (node_pool*)ctx->node_pool;
+    if (!pool) {
+        return;
+    }
+    node->next_sibling = pool->free_list;
+    node->prev_sibling = NULL;
+    pool->free_list = node;
+}
+
+void lui_node_pool_destroy(lui_context* ctx) {
+    if (!ctx) {
+        return;
+    }
+
+    node_pool* pool = (node_pool*)ctx->node_pool;
+    if (!pool) {
+        return;
+    }
+
+    node_block* block = pool->blocks;
+    while (block) {
+        node_block* next = block->next;
+        size_t bytes =
+            sizeof(*block) + (size_t)block->capacity * sizeof(lui_node);
+        lui_free(&ctx->allocator, block, bytes, LUI_ALIGNOF(node_block));
+        block = next;
+    }
+
+    lui_free(&ctx->allocator, pool, sizeof(*pool), LUI_ALIGNOF(node_pool));
+    ctx->node_pool = NULL;
+}
+
+/* -------------------------------------------------------------------------
  * ID：FNV-1a 32 位
  *
  * 父 ID 总是参与哈希，所以根节点的子节点（父 ID 为 0）和某个节点的子节点
@@ -111,14 +203,20 @@ static void node_unlink(lui_node* node) {
 }
 
 static lui_node* node_create(lui_context* ctx, lui_id id) {
-    lui_node* node = (lui_node*)lui_alloc(
-        &ctx->allocator, sizeof(*node), LUI_ALIGNOF(lui_node));
+    lui_node* node = NULL;
+    if (ctx->node_pool_block_size > 0) {
+        node = node_pool_alloc(ctx);
+    } else {
+        node = (lui_node*)lui_alloc(&ctx->allocator, sizeof(*node),
+                                    LUI_ALIGNOF(lui_node));
+    }
     if (!node) {
         return NULL;
     }
 
     memset(node, 0, sizeof(*node));
     node->id = id;
+    node->context = ctx;
     node->opacity = 1.0f;
     return node;
 }
@@ -352,7 +450,11 @@ static void destroy_subtree(lui_context* ctx, lui_node* node) {
         node->user_destroy(ctx, node->user);
     }
 
-    lui_free(&ctx->allocator, node, sizeof(*node), LUI_ALIGNOF(lui_node));
+    if (ctx->node_pool_block_size > 0) {
+        node_pool_push(ctx, node);
+    } else {
+        lui_free(&ctx->allocator, node, sizeof(*node), LUI_ALIGNOF(lui_node));
+    }
 }
 
 static void prune_children(lui_context* ctx, lui_node* parent) {

@@ -30,6 +30,10 @@ lui_context* lui_context_create(const lui_context_desc* desc) {
     ctx->font = desc ? desc->font : NULL;
     ctx->motion = desc ? desc->motion : NULL;
 
+    /* 节点池默认关闭：0 表示节点逐个从 allocator 分配。 */
+    ctx->node_pool_block_size = desc ? desc->node_pool_block_size : 0u;
+    ctx->node_pool = NULL;
+
     if (!lui_arena_init(&ctx->frame_arena, &ctx->allocator,
                         desc ? desc->frame_arena_size : 0)) {
         /* arena 初始化失败时没有 chunk 需要释放；ctx 本身必须还回去。 */
@@ -42,13 +46,26 @@ lui_context* lui_context_create(const lui_context_desc* desc) {
                        desc ? desc->base_clip
                             : lui_rect_make(0.0f, 0.0f, 0.0f, 0.0f));
 
+    /* 预留命令容量；失败不致命，后续 push 仍会自动扩容。 */
+    if (desc && desc->draw_capacity > 0) {
+        (void)lui_draw_list_reserve(&ctx->draw_list, desc->draw_capacity);
+    }
+
     /* 内嵌根不是堆上的普通节点，不占一次分配。 */
     memset(&ctx->root, 0, sizeof(ctx->root));
+    ctx->root.context = ctx;
     ctx->root.flags = LUI_NODE_FLAG_ROOT;
     ctx->root.opacity = 1.0f;
     ctx->current = &ctx->root;
 
     return ctx;
+}
+
+bool lui_context_reserve_draw_list(lui_context* ctx, uint32_t capacity) {
+    if (!ctx || ctx->in_frame) {
+        return false;
+    }
+    return lui_draw_list_reserve(&ctx->draw_list, capacity);
 }
 
 void lui_context_destroy(lui_context* ctx) {
@@ -61,6 +78,7 @@ void lui_context_destroy(lui_context* ctx) {
     /* 先把分配器拷出来：free 会释放 ctx 自身，之后不能再从 ctx 读任何字段。 */
     lui_allocator allocator = ctx->allocator;
     lui_node_destroy_all(ctx);
+    lui_node_pool_destroy(ctx);
     lui_draw_list_destroy(&ctx->draw_list);
     lui_arena_destroy(&ctx->frame_arena);
     lui_free(&allocator, ctx, sizeof(*ctx), LUI_ALIGNOF(lui_context));

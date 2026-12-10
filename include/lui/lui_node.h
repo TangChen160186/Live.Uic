@@ -45,6 +45,9 @@ enum {
 typedef struct lui_node {
     lui_id id; /* 同一父节点下唯一；0 无效 */
 
+    /* 所属上下文（由框架写入）。布局测量缓存需要它来取当前帧编号。 */
+    struct lui_context* context;
+
     struct lui_node* parent;
     struct lui_node* first_child;
     struct lui_node* last_child;
@@ -62,6 +65,15 @@ typedef struct lui_node {
     lui_layout layout;       /* 布局策略；iface=NULL 等价 none */
     lui_vec2 preferred_size; /* 期望尺寸：none 使用；stack 作为最小尺寸 */
     lui_paint_fn paint;      /* 控件绘制回调；NULL 表示不绘制 */
+
+    /*
+     * 布局测量缓存（第 15 章）。只在 lui_layout_run 期间有效：同一帧里
+     * 对同一 available 的 measure 是纯函数，可以复用；帧外调用总是重新算。
+     * measure_cache_epoch 与 context 的 layout_epoch 相同才算命中。
+     */
+    lui_vec2 measure_cache_available;
+    lui_vec2 measure_cache_size;
+    uint64_t measure_cache_epoch;
 
     lui_style style;          /* 本帧解析结果；帧末布局前由 lui_style_run 写入 */
     lui_style style_override; /* 声明阶段设置的实例覆盖；解析后仍保留 */
@@ -192,5 +204,11 @@ void lui_node_prune(struct lui_context* ctx);
  * 调用后 root 没有子节点，current 回到 root。
  */
 void lui_node_destroy_all(struct lui_context* ctx);
+
+/*
+ * 释放节点池的 block（第 15 章）。由 lui_context_destroy 在 destroy_all
+ * 之后调用；节点池关闭时是空操作。不属于公共控件 API。
+ */
+void lui_node_pool_destroy(struct lui_context* ctx);
 
 #endif /* LUI_NODE_H */

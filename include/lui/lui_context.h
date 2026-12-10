@@ -119,6 +119,8 @@ typedef struct lui_context_desc {
     const struct lui_motion_iface* motion;
     lui_rect base_clip;
     size_t frame_arena_size;
+    uint32_t draw_capacity;       /* draw list 初始容量；0 表示默认 64 条 */
+    uint32_t node_pool_block_size; /* 节点池每块节点数；0 表示逐节点分配 */
 } lui_context_desc;
 
 /*
@@ -152,6 +154,18 @@ typedef struct lui_context {
     lui_id active_id;
     lui_id focus_id;
     size_t text_cursor;
+
+    /*
+     * 布局测量缓存（第 15 章）：layout_epoch 每帧 +1，in_layout 只在
+     * lui_layout_run 内部为 true。节点缓存命中要求 epoch 相同且 available
+     * 相同，因此缓存不会跨帧保留。
+     */
+    uint64_t layout_epoch;
+    bool in_layout;
+
+    /* 节点池（第 15 章）：block_size=0 时 node_pool 始终为 NULL。 */
+    void* node_pool;
+    uint32_t node_pool_block_size;
 } lui_context;
 
 /*
@@ -162,6 +176,12 @@ lui_context* lui_context_create(const lui_context_desc* desc);
 
 /* 销毁上下文。必须不在帧内；ctx 为 NULL 时安全。 */
 void lui_context_destroy(lui_context* ctx);
+
+/*
+ * 预留 draw list 容量。只能在帧外调用；成功返回 true。
+ * desc.draw_capacity 在创建时完成同样的预留。
+ */
+bool lui_context_reserve_draw_list(lui_context* ctx, uint32_t capacity);
 
 /*
  * 开始一帧：

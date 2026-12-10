@@ -30,7 +30,8 @@ enum {
     LUI_NODE_FLAG_HIDDEN = 1u << 2,      /* 隐藏：不绘制，子树也不绘制 */
     LUI_NODE_FLAG_INTERACTIVE = 1u << 3, /* 参与命中测试 */
     LUI_NODE_FLAG_CLIP = 1u << 4,        /* 用 clip_rect 裁剪子树 */
-    LUI_NODE_FLAG_DISABLED = 1u << 5     /* 禁用：不参与命中，样式变灰 */
+    LUI_NODE_FLAG_DISABLED = 1u << 5,    /* 禁用：不参与命中，样式变灰 */
+    LUI_NODE_FLAG_FOCUSABLE = 1u << 6    /* 参与 Tab 焦点顺序 */
 };
 
 /*

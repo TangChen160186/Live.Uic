@@ -44,14 +44,14 @@ lui_node* lui_label(lui_context* ctx, const char* key, const char* text);
  * ---------------------------------------------------------------------- */
 
 /*
- * button：点击返回 true。获得焦点后只改变外观；Enter/Space 激活留给
- * 第 12 章的焦点/键盘统一处理。
+ * button：点击或焦点在按钮上时按 Enter/Space 返回 true。获得焦点后边框
+ * 变亮；焦点/悬停/按下的颜色由样式状态派生。
  */
 bool lui_button(lui_context* ctx, const char* key, const char* label);
 
 /*
- * checkbox：点击切换 *value 并返回 true。value 为 NULL 时只显示、不可改。
- * 文本指针由调用者借用到本帧 end_frame。
+ * checkbox：点击或焦点在控件上时按 Enter/Space 切换 *value 并返回 true。
+ * value 为 NULL 时只显示、不可改。文本指针由调用者借用到本帧 end_frame。
  */
 bool lui_checkbox(lui_context* ctx, const char* key, const char* label,
                   bool* value);
@@ -64,7 +64,7 @@ bool lui_slider(lui_context* ctx, const char* key, float* value, float min,
                 float max);
 
 /*
- * text_input：点击获得焦点；焦点在本控件上时处理本帧的
+ * text_input：点击或 Tab 获得焦点；焦点在本控件上时处理本帧的
  * input.text_utf8 和 Backspace/Delete/Left/Right/Home/End。
  * buffer 由调用者持有，capacity 包含结尾 NUL；内容变化返回 true。
  * 光标是字节偏移，始终停在 UTF-8 边界上（存在 ctx->text_cursor）。

@@ -257,7 +257,7 @@ bool lui_button(lui_context* ctx, const char* key, const char* label) {
     }
 
     widget_reset_user(ctx, node);
-    node->flags |= LUI_NODE_FLAG_INTERACTIVE;
+    node->flags |= LUI_NODE_FLAG_INTERACTIVE | LUI_NODE_FLAG_FOCUSABLE;
     node->paint = button_paint;
     lui_node_set_layout(node, &lui_layout_none_iface, NULL);
 
@@ -283,6 +283,10 @@ bool lui_button(lui_context* ctx, const char* key, const char* label) {
 
     widget_press(ctx, node);
     bool clicked = widget_release(ctx, node);
+    if (ctx->focus_id == node->id &&
+        (key_pressed(ctx, LUI_KEY_ENTER) || key_pressed(ctx, LUI_KEY_SPACE))) {
+        clicked = true;
+    }
     node->state = widget_state(ctx, node);
 
     lui_node_end(ctx);
@@ -342,7 +346,7 @@ bool lui_checkbox(lui_context* ctx, const char* key, const char* label,
     }
 
     widget_reset_user(ctx, node);
-    node->flags |= LUI_NODE_FLAG_INTERACTIVE;
+    node->flags |= LUI_NODE_FLAG_INTERACTIVE | LUI_NODE_FLAG_FOCUSABLE;
     node->paint = checkbox_paint;
     lui_node_set_layout(node, &lui_layout_none_iface, NULL);
 
@@ -360,6 +364,10 @@ bool lui_checkbox(lui_context* ctx, const char* key, const char* label,
 
     widget_press(ctx, node);
     bool clicked = widget_release(ctx, node);
+    if (ctx->focus_id == node->id &&
+        (key_pressed(ctx, LUI_KEY_ENTER) || key_pressed(ctx, LUI_KEY_SPACE))) {
+        clicked = true;
+    }
     node->state = widget_state(ctx, node);
 
     bool checked = value ? *value : false;
@@ -441,7 +449,7 @@ bool lui_slider(lui_context* ctx, const char* key, float* value, float min,
     }
 
     widget_reset_user(ctx, node);
-    node->flags |= LUI_NODE_FLAG_INTERACTIVE;
+    node->flags |= LUI_NODE_FLAG_INTERACTIVE | LUI_NODE_FLAG_FOCUSABLE;
     node->paint = slider_paint;
     lui_node_set_layout(node, &lui_layout_none_iface, NULL);
     lui_node_set_preferred_size(node, 180.0f, 24.0f);
@@ -488,6 +496,14 @@ bool lui_slider(lui_context* ctx, const char* key, float* value, float min,
             if (key_pressed(ctx, LUI_KEY_RIGHT) ||
                 key_pressed(ctx, LUI_KEY_UP)) {
                 current = clampf(current + step, min, max);
+                changed = true;
+            }
+            if (key_pressed(ctx, LUI_KEY_HOME)) {
+                current = min;
+                changed = true;
+            }
+            if (key_pressed(ctx, LUI_KEY_END)) {
+                current = max;
                 changed = true;
             }
         }
@@ -687,7 +703,7 @@ bool lui_text_input(lui_context* ctx, const char* key, char* buffer,
     }
 
     widget_reset_user(ctx, node);
-    node->flags |= LUI_NODE_FLAG_INTERACTIVE;
+    node->flags |= LUI_NODE_FLAG_INTERACTIVE | LUI_NODE_FLAG_FOCUSABLE;
     node->paint = text_input_paint;
     lui_node_set_layout(node, &lui_layout_none_iface, NULL);
     lui_node_set_preferred_size(node, 200.0f, 28.0f);
@@ -708,6 +724,9 @@ bool lui_text_input(lui_context* ctx, const char* key, char* buffer,
 
     bool changed = false;
     if (ctx->focus_id == node->id) {
+        if (ctx->text_cursor == LUI_TEXT_CURSOR_NONE) {
+            ctx->text_cursor = strlen(buffer);
+        }
         changed = text_edit(ctx, buffer, capacity);
     }
     widget_release(ctx, node);

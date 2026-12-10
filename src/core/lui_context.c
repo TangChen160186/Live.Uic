@@ -1,6 +1,7 @@
 #include "lui/lui_context.h"
 
 #include "lui/lui_anim.h"
+#include "lui/lui_focus.h"
 #include "lui/lui_style.h"
 
 #include <string.h>
@@ -104,6 +105,12 @@ void lui_begin_frame(lui_context* ctx, const lui_input* input, float dt) {
         ctx->hot_id == LUI_ID_NONE) {
         ctx->active_id = LUI_ID_NONE;
         ctx->focus_id = LUI_ID_NONE;
+        ctx->text_cursor = LUI_TEXT_CURSOR_NONE;
+    }
+
+    /* Tab / Shift+Tab 按上一帧的树移动焦点；方向键留给控件自己。 */
+    if (lui_key_pressed(ctx, LUI_KEY_TAB)) {
+        lui_focus_next(ctx, (ctx->input.modifiers & LUI_MOD_SHIFT) != 0u);
     }
 
     ++ctx->frame_index;
@@ -142,6 +149,7 @@ void lui_end_frame(lui_context* ctx) {
     LUI_ASSERT(ctx->current == &ctx->root);
     ctx->current = &ctx->root;
     lui_node_prune(ctx);
+    lui_focus_resolve(ctx);
     lui_style_run(ctx);
     lui_layout_run(ctx);
     lui_paint_run(ctx);

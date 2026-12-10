@@ -507,6 +507,7 @@ tests/
 - 第 9 章（已完成）：命中测试与 hot/active/focus、button/checkbox/slider/text_input/scroll_view、`CLIP` 裁剪传播、`scroll`/`content_size` 与 `allow_overflow` 滚动容器。
 - 第 10 章（已完成）：有效裁剪沿树传播（自身 `world_rect` ∩ 父裁剪）、`lui_clip_begin`、滚动偏移读写与 clamp、paint/命中测试共用裁剪。
 - 第 11 章（已完成）：通道动画（x/y/w/h/opacity/color）、`lui_motion_iface` 线性/缓动/弹簧、重定向与完成回调、动画在布局前推进。
+- 第 12 章（已完成）：`FOCUSABLE` 标记、Tab/Shift+Tab 前序遍历与环绕、Enter/Space 激活、删除后的焦点回退、焦点样式复用 `LUI_STATE_FOCUSED`。
 - 后续章节按路线图推进。
 
 每一章都遵守同一个节奏：**先定义契约 → 写最小实现 → 用测试/示例验证 → 再扩展**。

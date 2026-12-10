@@ -503,6 +503,7 @@ tests/
 - 第 5 章（已完成）：布局接口 measure/arrange、none/stack、`world_rect`；根默认 overlay，给根设 stack 可排列顶层子节点。
 - 第 6 章（已完成）：先序 paint 遍历、`lui_paint_ctx`、裁剪栈、panel/label；paint 辅助函数用 `lui_paint_*` 前缀，避免和 draw list 的 `lui_draw_rect` 重名。
 - 第 7 章（已完成）：`lui_style` + set_mask、默认主题、继承/实例覆盖/状态派生；样式 padding 在布局前解析并与布局参数相加；panel/label 改用 `style_override`。
+- 第 8 章（已完成）：UTF-8 编解码、`lui_font_iface`（行高/测量/字形/纹理）、显式换行与对齐的文本布局、frame arena 字形负载、内置调试字体；label 保存借用文本并生成 TEXT 命令。
 - 后续章节按路线图推进。
 
 每一章都遵守同一个节奏：**先定义契约 → 写最小实现 → 用测试/示例验证 → 再扩展**。

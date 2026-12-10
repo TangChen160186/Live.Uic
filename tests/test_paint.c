@@ -142,10 +142,13 @@ static void test_paint_panel_label(void) {
         check_color(bg->border_color, 0.21f, 0.23f, 0.29f, 1.0f);
 
         const lui_draw_cmd* text = &list->cmds[1];
-        LUI_TEST_CHECK(text->kind == LUI_DRAW_RECT);
+        LUI_TEST_CHECK(text->kind == LUI_DRAW_TEXT);
         check_rect(text->rect, 10.0f, 10.0f, 40.0f, 16.0f);
         check_rect(text->clip, 0.0f, 0.0f, 800.0f, 600.0f);
-        LUI_TEST_CHECK(fabsf(text->radius - 2.0f) < 0.001f);
+        LUI_TEST_CHECK(text->texture == LUI_TEXTURE_NONE);
+        LUI_TEST_CHECK(text->count == 5);
+        LUI_TEST_CHECK(text->data != NULL);
+        check_color(text->color, 0.60f, 0.64f, 0.72f, 0.40f);
     }
 
     lui_context_destroy(ctx);

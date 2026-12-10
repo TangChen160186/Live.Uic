@@ -2,8 +2,7 @@
 
 #include "lui/lui_paint.h"
 #include "lui/lui_style.h"
-
-#include <string.h>
+#include "lui/lui_text.h"
 
 /* 控件的默认外观；实例可以在声明后覆盖个别字段。 */
 static const lui_color PANEL_BG = {0.09f, 0.10f, 0.13f, 1.0f};
@@ -27,8 +26,15 @@ static void label_paint(lui_node* node, lui_paint_ctx* ctx) {
         return;
     }
 
+    const char* text = (const char*)node->user;
+    if (!text || !text[0]) {
+        return;
+    }
+
     const lui_style* style = &node->style;
-    lui_paint_rect(ctx, rect, style->color, style->radius);
+    lui_font_id font =
+        style->font != LUI_FONT_NONE ? style->font : LUI_FONT_DEBUG;
+    lui_paint_text(ctx, rect, style->color, font, text, LUI_TEXT_ALIGN_LEFT);
 }
 
 lui_node* lui_panel_begin(lui_context* ctx, const char* key) {
@@ -57,16 +63,22 @@ lui_node* lui_label(lui_context* ctx, const char* key, const char* text) {
         return NULL;
     }
 
-    /* 第 6 章只画占位矩形，不解析 UTF-8；按字节数估宽是故意的。 */
-    float width = text ? (float)strlen(text) * 8.0f : 0.0f;
+    /* 第 8 章起用真实字体度量；文本指针由调用者借用到本帧 end_frame。 */
+    lui_vec2 size = lui_text_measure(ctx, LUI_FONT_DEBUG, text);
+    float width = size.x;
+    float height = size.y;
     if (width < 8.0f) {
         width = 8.0f;
     }
+    if (height <= 0.0f) {
+        height = 16.0f;
+    }
 
-    lui_node_set_preferred_size(node, width, 16.0f);
+    lui_node_set_preferred_size(node, width, height);
+    node->user = (void*)text;
     node->paint = label_paint;
 
-    /* label 是叶节点，样式在这里安装；第 8 章会换成真实文本颜色。 */
+    /* label 是叶节点；颜色来自样式，字体 id 可在声明后覆盖。 */
     lui_style* style = &node->style_override;
     lui_style_set_color(style, LABEL_PLACEHOLDER);
     lui_style_set_radius(style, 2.0f);

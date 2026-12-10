@@ -15,6 +15,8 @@ void lui_test_node(void);
 void lui_test_layout(void);
 void lui_test_paint(void);
 void lui_test_style(void);
+void lui_test_utf8(void);
+void lui_test_text(void);
 
 typedef struct test_case {
     const char* name;
@@ -32,6 +34,8 @@ int main(void) {
         {"layout", lui_test_layout},
         {"paint", lui_test_paint},
         {"style", lui_test_style},
+        {"utf8", lui_test_utf8},
+        {"text", lui_test_text},
     };
 
     int failed_cases = 0;

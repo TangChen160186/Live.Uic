@@ -138,10 +138,33 @@ void lui_style_resolve(struct lui_context* ctx, struct lui_node* node,
     iface->resolve(ctx, node, state, parent, out);
 }
 
+static void apply_animation(lui_node* node) {
+    if (!node) {
+        return;
+    }
+
+    /* COLOR 通道覆盖背景色；OPACITY 通道乘到所有颜色的 alpha 上。 */
+    if (node->color_valid) {
+        node->style.background = node->color;
+    }
+
+    float opacity = node->opacity;
+    if (opacity >= 1.0f) {
+        return;
+    }
+    if (opacity < 0.0f) {
+        opacity = 0.0f;
+    }
+    node->style.background.a *= opacity;
+    node->style.color.a *= opacity;
+    node->style.border_color.a *= opacity;
+}
+
 static void resolve_subtree(struct lui_context* ctx,
                             const lui_style_iface* iface, lui_node* node,
                             const lui_style* parent) {
     iface->resolve(ctx, node, node->state, parent, &node->style);
+    apply_animation(node);
 
     for (lui_node* child = node->first_child; child;
          child = child->next_sibling) {

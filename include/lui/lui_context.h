@@ -31,6 +31,7 @@
 struct lui_layout_iface;
 struct lui_style_iface;
 struct lui_font_iface;
+struct lui_motion_iface;
 
 /* 鼠标按键位掩码；用于 lui_input.mouse_down / pressed / released。 */
 #define LUI_MOUSE_LEFT (1u << 0)
@@ -103,14 +104,15 @@ typedef struct lui_input {
  *
  * frame_arena_size 是帧 arena 第一块 chunk 的容量；0 表示 4096 字节。
  *
- * layout/style/font 是默认策略；为 NULL 时布局用 none/overlay、样式用
- * 默认主题、字体留空（第 8 章接入）。
+ * layout/style/font/motion 是默认策略；为 NULL 时布局用 none/overlay、
+ * 样式用默认主题、字体留空（第 8 章接入）、动画用 ease。
  */
 typedef struct lui_context_desc {
     const lui_allocator* allocator;
     const struct lui_layout_iface* layout;
     const struct lui_style_iface* style;
     const struct lui_font_iface* font;
+    const struct lui_motion_iface* motion;
     lui_rect base_clip;
     size_t frame_arena_size;
 } lui_context_desc;
@@ -130,6 +132,7 @@ typedef struct lui_context {
     const struct lui_layout_iface* layout;
     const struct lui_style_iface* style;
     const struct lui_font_iface* font;
+    const struct lui_motion_iface* motion;
 
     lui_input input;      /* 当前帧的输入快照 */
     float dt;             /* 当前帧秒数；负值/NaN 会被夹到 0 */
@@ -160,9 +163,10 @@ void lui_context_destroy(lui_context* ctx);
  * 开始一帧：
  *   1. 保存 dt 和输入快照（input 可为 NULL，表示全零输入）；
  *   2. 用上一帧的几何做命中测试，写入 hot_id，并处理释放捕获/点空白清焦点；
- *   3. frame_index += 1；
- *   4. reset 帧 arena（上一帧的临时内存全部失效）；
- *   5. reset draw list（上一帧的命令不应该再被提交）。
+ *   3. 推进所有活跃动画（第 11 章），把当前值写回节点属性；
+ *   4. frame_index += 1；
+ *   5. reset 帧 arena（上一帧的临时内存全部失效）；
+ *   6. reset draw list（上一帧的命令不应该再被提交）。
  *
  * 必须在上一帧 end_frame 之后调用；重复 begin 在 Debug 下断言。
  */

@@ -119,6 +119,7 @@ static lui_node* node_create(lui_context* ctx, lui_id id) {
 
     memset(node, 0, sizeof(*node));
     node->id = id;
+    node->opacity = 1.0f;
     return node;
 }
 

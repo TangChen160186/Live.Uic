@@ -19,6 +19,21 @@ static lui_rect sanitize_rect(lui_rect r) {
 
 static float sanitize_size(float v) { return v > 0.0f ? v : 0.0f; }
 
+/*
+ * measure 使用的期望尺寸：动画 W/H 通道活动时覆盖 preferred_size。
+ * 完成时 lui_anim 会把目标写回 preferred_size 并清掉覆盖。
+ */
+static lui_vec2 node_preferred(const lui_node* node) {
+    lui_vec2 preferred = node->preferred_size;
+    if (node->anim_size_mask & (1u << LUI_CHANNEL_W)) {
+        preferred.x = node->anim_size.x;
+    }
+    if (node->anim_size_mask & (1u << LUI_CHANNEL_H)) {
+        preferred.y = node->anim_size.y;
+    }
+    return preferred;
+}
+
 static lui_stack_params stack_fallback(void) {
     return lui_stack_params_default();
 }
@@ -37,8 +52,9 @@ static const lui_stack_params* stack_params(const lui_node* node,
  * ---------------------------------------------------------------------- */
 
 static lui_vec2 none_measure(lui_node* node, lui_vec2 available) {
-    float w = node->preferred_size.x;
-    float h = node->preferred_size.y;
+    const lui_vec2 preferred = node_preferred(node);
+    float w = preferred.x;
+    float h = preferred.y;
 
     if (available.x >= 0.0f) {
         w = LUI_MIN(w, available.x);
@@ -77,6 +93,7 @@ static lui_vec2 stack_measure(lui_node* node, lui_vec2 available) {
     lui_stack_params fallback;
     const lui_stack_params* params = stack_params(node, &fallback);
     const lui_inset padding = stack_total_padding(node, params);
+    const lui_vec2 preferred = node_preferred(node);
 
     bool horizontal = params->direction == LUI_STACK_HORIZONTAL;
     bool overflow = params->allow_overflow;
@@ -139,14 +156,14 @@ static lui_vec2 stack_measure(lui_node* node, lui_vec2 available) {
 
     if (overflow) {
         /* 滚动视口：尺寸优先取调用者设置的 preferred_size。 */
-        width = LUI_MAX(width, node->preferred_size.x);
-        if (node->preferred_size.y > 0.0f) {
-            height = node->preferred_size.y;
+        width = LUI_MAX(width, preferred.x);
+        if (preferred.y > 0.0f) {
+            height = preferred.y;
         }
     } else {
         /* preferred_size 作为容器的最小尺寸。 */
-        width = LUI_MAX(width, node->preferred_size.x);
-        height = LUI_MAX(height, node->preferred_size.y);
+        width = LUI_MAX(width, preferred.x);
+        height = LUI_MAX(height, preferred.y);
     }
 
     if (available.x >= 0.0f) {
@@ -330,9 +347,10 @@ static void update_world_rec(lui_node* node, lui_vec2 parent_world_pos,
         return;
     }
 
-    node->world_rect = lui_rect_make(node->rect.x + parent_world_pos.x,
-                                     node->rect.y + parent_world_pos.y,
-                                     node->rect.w, node->rect.h);
+    node->world_rect =
+        lui_rect_make(node->rect.x + parent_world_pos.x + node->offset.x,
+                      node->rect.y + parent_world_pos.y + node->offset.y,
+                      node->rect.w, node->rect.h);
 
     /*
      * CLIP 节点存的是"有效裁剪矩形"：自己的 world_rect 与父裁剪的交集。

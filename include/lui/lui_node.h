@@ -11,6 +11,7 @@
 #ifndef LUI_NODE_H
 #define LUI_NODE_H
 
+#include "lui_anim.h"
 #include "lui_layout.h"
 #include "lui_math.h"
 #include "lui_paint.h"
@@ -63,6 +64,21 @@ typedef struct lui_node {
 
     lui_style style;          /* 本帧解析结果；帧末布局前由 lui_style_run 写入 */
     lui_style style_override; /* 声明阶段设置的实例覆盖；解析后仍保留 */
+
+    /*
+     * 动画通道（第 11 章）。anim 逐通道保存运动状态；offset/anim_size/
+     * opacity/color 是每帧推进后写回的值，布局与样式直接读取。
+     * anim_size_mask 的 W/H 位表示 measure 应该用 anim_size 覆盖期望尺寸。
+     */
+    lui_anim_slot anim[LUI_CHANNEL_COUNT];
+    lui_vec2 offset;      /* X/Y 通道：world_rect 的平移，不影响兄弟布局 */
+    lui_vec2 anim_size;   /* W/H 通道的活动值 */
+    uint32_t anim_size_mask;
+    float opacity;        /* OPACITY 通道，默认 1 */
+    bool color_valid;     /* COLOR 通道是否有覆盖值 */
+    lui_color color;      /* COLOR 通道当前值 */
+    lui_color anim_color_from;
+    lui_color anim_color_to;
 
     lui_rect rect;       /* 父坐标；第 5 章布局写入 */
     lui_rect world_rect; /* 屏幕坐标；第 5 章布局写入 */

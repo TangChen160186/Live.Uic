@@ -9,9 +9,9 @@
 - **核心可抽离**：分配器、布局、样式、动画、字体、绘制命令流都可以替换。
 - **不绑定图形 API**：框架不包含 OpenGL/D3D/Vulkan 后端。后端只是 `examples/` 里的消费者。
 
-> 当前状态：第 10 章"裁剪、嵌套滚动与命中测试"已完成（有效裁剪沿树传播、`lui_clip_begin`、滚动偏移 API、裁剪内外的命令剔除与命中测试）。
-> 第 1–9 章的分配器、Arena、几何、颜色、命令流、帧循环、节点树、布局、paint、样式、文本与基础控件已稳定。
-> 教程：[第 1 章](docs/chapters/01-core.md) · [第 2 章](docs/chapters/02-drawlist.md) · [第 3 章](docs/chapters/03-context.md) · [第 4 章](docs/chapters/04-node-tree.md) · [第 5 章](docs/chapters/05-layout.md) · [第 6 章](docs/chapters/06-paint.md) · [第 7 章](docs/chapters/07-style.md) · [第 8 章](docs/chapters/08-text.md) · [第 9 章](docs/chapters/09-widgets.md) · [第 10 章](docs/chapters/10-clip-scroll.md)。
+> 当前状态：第 11 章"动画"已完成（通道模型、`lui_motion_iface` 线性/缓动/弹簧、`lui_animate`/重定向/完成回调、动画在布局前推进）。
+> 第 1–10 章的分配器、Arena、几何、颜色、命令流、帧循环、节点树、布局、paint、样式、文本、基础控件、裁剪与滚动已稳定。
+> 教程：[第 1 章](docs/chapters/01-core.md) · [第 2 章](docs/chapters/02-drawlist.md) · [第 3 章](docs/chapters/03-context.md) · [第 4 章](docs/chapters/04-node-tree.md) · [第 5 章](docs/chapters/05-layout.md) · [第 6 章](docs/chapters/06-paint.md) · [第 7 章](docs/chapters/07-style.md) · [第 8 章](docs/chapters/08-text.md) · [第 9 章](docs/chapters/09-widgets.md) · [第 10 章](docs/chapters/10-clip-scroll.md) · [第 11 章](docs/chapters/11-animation.md)。
 > 完整的架构与后续章节见 [docs/00-architecture.md](docs/00-architecture.md) 与 [docs/roadmap.md](docs/roadmap.md)。
 
 ## 设计原则
@@ -93,6 +93,8 @@ include/lui/          公共头文件（使用者只需要 include 这里）
   lui_layout.h        measure/arrange 布局接口、none 与 stack
   lui_paint.h         paint 遍历、绘制回调与裁剪辅助
   lui_style.h         样式属性包、状态位与解析策略
+  lui_anim.h          通道动画、动画槽与完成回调
+  lui_motion.h        运动曲线接口与线性/缓动/弹簧
   lui_utf8.h          UTF-8 编解码与遍历
   lui_font.h          字体接口与内置调试字体
   lui_text.h          文本测量、换行/对齐布局
@@ -122,8 +124,8 @@ tools/premake5/       gen_vs.bat 自动下载的 premake5（忽略）
 | 8 | 文本与字体 | **完成** |
 | 9 | 基础控件 | **完成** |
 | 10 | 裁剪与滚动 | **完成** |
-| 11 | 动画 | 下一步 |
-| 12 | 焦点与键盘 | 待开始 |
+| 11 | 动画 | **完成** |
+| 12 | 焦点与键盘 | 下一步 |
 | 13 | OpenGL 示例后端 | 待开始 |
 | 14 | 自定义布局/样式/动画 | 待开始 |
 | 15 | 性能与调试工具 | 待开始 |

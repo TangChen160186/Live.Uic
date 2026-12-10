@@ -36,6 +36,12 @@ lui_context* lui_context_create(const lui_context_desc* desc) {
     lui_draw_list_init(&ctx->draw_list, &ctx->allocator,
                        desc ? desc->base_clip
                             : lui_rect_make(0.0f, 0.0f, 0.0f, 0.0f));
+
+    /* 内嵌根不是堆上的普通节点，不占一次分配。 */
+    memset(&ctx->root, 0, sizeof(ctx->root));
+    ctx->root.flags = LUI_NODE_FLAG_ROOT;
+    ctx->current = &ctx->root;
+
     return ctx;
 }
 
@@ -48,6 +54,7 @@ void lui_context_destroy(lui_context* ctx) {
 
     /* 先把分配器拷出来：free 会释放 ctx 自身，之后不能再从 ctx 读任何字段。 */
     lui_allocator allocator = ctx->allocator;
+    lui_node_destroy_all(ctx);
     lui_draw_list_destroy(&ctx->draw_list);
     lui_arena_destroy(&ctx->frame_arena);
     lui_free(&allocator, ctx, sizeof(*ctx), LUI_ALIGNOF(lui_context));
@@ -78,6 +85,8 @@ void lui_begin_frame(lui_context* ctx, const lui_input* input, float dt) {
     lui_arena_reset(&ctx->frame_arena);
     lui_draw_list_reset(&ctx->draw_list);
 
+    /* 新的一帧从根开始声明；上一帧的访问标记已被剪枝清除。 */
+    ctx->current = &ctx->root;
     ctx->in_frame = true;
 }
 
@@ -92,8 +101,12 @@ void lui_end_frame(lui_context* ctx) {
     }
 
     /*
-     * 第 3 章只收尾帧状态。第 4 章会在这里剪枝节点树，第 5 章接布局，
+     * 先剪枝：本帧没有声明过的节点连同子树释放。第 5 章会在这里接布局，
      * 第 6 章接 paint；它们都依赖 draw list 在返回后仍然可读。
      */
+    LUI_ASSERT(ctx->current == &ctx->root);
+    ctx->current = &ctx->root;
+    lui_node_prune(ctx);
+
     ctx->in_frame = false;
 }

@@ -1,0 +1,107 @@
+/*
+ * Live.UI - 节点树与 ID
+ *
+ * 节点树是"保留模式"的骨架：控件在每帧的声明阶段调用 lui_node_begin，
+ * 按 ID 找到或创建节点，写属性，再调用 lui_node_end。帧末没有被访问的
+ * 节点（连同子树）被剪掉。
+ *
+ * 节点内存不在帧 arena 里：它们有独立生命周期，剪枝时要单独释放。
+ * 所有节点都通过 context 的 allocator 分配。
+ */
+#ifndef LUI_NODE_H
+#define LUI_NODE_H
+
+#include "lui_math.h"
+#include "lui_types.h"
+
+struct lui_context;
+
+/* 节点标志。前两个由框架维护；后续章节会加入可见、可交互、可聚焦等标志。 */
+enum {
+    LUI_NODE_FLAG_VISITED = 1u << 0, /* 本帧被声明过；帧末清除 */
+    LUI_NODE_FLAG_ROOT = 1u << 1     /* context 内嵌的树根，不是普通节点 */
+};
+
+/*
+ * 节点。控件结构体把 lui_node 放在第一个成员，从而可以在两者之间转换。
+ *
+ * 所有权：
+ *   - 节点由 context 的 allocator 分配，帧末剪枝或 destroy 时释放；
+ *   - user 是控件自己的数据，框架不释放；
+ *   - 节点指针在本帧声明阶段稳定，但剪枝之后可能失效。
+ */
+typedef struct lui_node {
+    lui_id id; /* 同一父节点下唯一；0 无效 */
+
+    struct lui_node* parent;
+    struct lui_node* first_child;
+    struct lui_node* last_child;
+    struct lui_node* next_sibling;
+    struct lui_node* prev_sibling;
+
+    uint32_t flags; /* LUI_NODE_FLAG_* 位掩码 */
+
+    lui_rect rect;       /* 父坐标；第 5 章布局写入 */
+    lui_rect world_rect; /* 屏幕坐标；第 5 章布局写入 */
+
+    void* user; /* 控件自己的数据，框架不解释 */
+} lui_node;
+
+/* -------------------------------------------------------------------------
+ * ID
+ *
+ * ID 是 32 位整数，0 表示无效。静态控件用显式 key 生成，列表项用稳定的
+ * 业务 key（例如 "item/42"），不要用数组下标。
+ * ---------------------------------------------------------------------- */
+
+/* FNV-1a 哈希；s 为 NULL 返回 LUI_ID_NONE。空字符串也会得到非零 ID。 */
+lui_id lui_id_from_string(const char* s);
+
+/* 把子 key 与父 ID 组合成稳定 ID；key 为 NULL 返回 LUI_ID_NONE。 */
+lui_id lui_id_child(lui_id parent, const char* key);
+
+/* -------------------------------------------------------------------------
+ * 声明
+ *
+ * 必须在 begin_frame / end_frame 之间调用，并且 begin/end 成对。
+ * ---------------------------------------------------------------------- */
+
+/*
+ * 在当前父节点下按 ID 找节点：找到则复用并标记访问，找不到则创建。
+ * 返回 NULL 表示分配失败（此时不要调用 lui_node_end）。
+ */
+lui_node* lui_node_begin(struct lui_context* ctx, lui_id id);
+
+/*
+ * 字符串 key 的便捷入口：ID 由当前父节点 ID + key 生成。
+ * 同一父节点下本帧重复的 key 会自动追加序号（"##2"、"##3"...），
+ * 返回的节点 id 是追加序号后的派生 ID。
+ */
+lui_node* lui_node_begin_str(struct lui_context* ctx, const char* key);
+
+/* 结束当前节点的声明，回到父节点。 */
+void lui_node_end(struct lui_context* ctx);
+
+/* -------------------------------------------------------------------------
+ * 查询与生命周期
+ * ---------------------------------------------------------------------- */
+
+/* 深度优先查找 ID 对应的节点；找不到返回 NULL。 */
+lui_node* lui_node_find(struct lui_context* ctx, lui_id id);
+
+/* 只查直接子节点；找不到返回 NULL。 */
+lui_node* lui_node_find_child(lui_node* parent, lui_id id);
+
+/*
+ * 帧末剪枝：递归移除本帧未访问的节点及其子树，并清除保留节点的访问标记。
+ * 由 lui_end_frame 调用；单独调用时也必须不在声明中途。
+ */
+void lui_node_prune(struct lui_context* ctx);
+
+/*
+ * 释放整棵树（保留内嵌的根）。由 lui_context_destroy 调用。
+ * 调用后 root 没有子节点，current 回到 root。
+ */
+void lui_node_destroy_all(struct lui_context* ctx);
+
+#endif /* LUI_NODE_H */

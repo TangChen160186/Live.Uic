@@ -535,7 +535,7 @@ static void test_scroll_view(void) {
     lui_input input;
     reset_input(&input);
     lui_begin_frame(ctx, &input, 1.0f / 60.0f);
-    lui_node* root_panel = begin_panel(ctx, "panel", &params);
+    begin_panel(ctx, "panel", &params);
     lui_node* scroll = lui_scroll_view_begin(ctx, "scroll", 40.0f);
     lui_button(ctx, "a", "A");
     lui_button(ctx, "b", "B");

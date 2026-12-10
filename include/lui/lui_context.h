@@ -49,6 +49,22 @@ struct lui_font_iface;
 #define LUI_KEY_COUNT 256u
 #define LUI_KEY_WORD_COUNT 8u
 
+/*
+ * 内置控件认识的常用键码。它们与 Windows 虚拟键值一致；宿主可以继续
+ * 使用自己的键码，自定义控件只需按同样的位图读取输入。
+ */
+#define LUI_KEY_BACKSPACE 0x08u
+#define LUI_KEY_TAB 0x09u
+#define LUI_KEY_ENTER 0x0Du
+#define LUI_KEY_ESCAPE 0x1Bu
+#define LUI_KEY_END 0x23u
+#define LUI_KEY_HOME 0x24u
+#define LUI_KEY_LEFT 0x25u
+#define LUI_KEY_UP 0x26u
+#define LUI_KEY_RIGHT 0x27u
+#define LUI_KEY_DOWN 0x28u
+#define LUI_KEY_DELETE 0x2Eu
+
 _Static_assert(LUI_KEY_WORD_COUNT * 32u == LUI_KEY_COUNT,
                "key bitmap word count does not match LUI_KEY_COUNT");
 
@@ -119,6 +135,16 @@ typedef struct lui_context {
     float dt;             /* 当前帧秒数；负值/NaN 会被夹到 0 */
     uint64_t frame_index; /* 已开始的帧数，第一帧为 1 */
     bool in_frame;        /* begin_frame 与 end_frame 之间为 true */
+
+    /*
+     * 交互状态。hot_id 是 begin_frame 用上一帧几何算出的悬停节点；
+     * active_id 是鼠标按下时捕获的节点（拖动期间保持）；focus_id 是键盘
+     * 焦点。text_cursor 是当前焦点文本控件的字节光标（第 9 章）。
+     */
+    lui_id hot_id;
+    lui_id active_id;
+    lui_id focus_id;
+    size_t text_cursor;
 } lui_context;
 
 /*
@@ -133,9 +159,10 @@ void lui_context_destroy(lui_context* ctx);
 /*
  * 开始一帧：
  *   1. 保存 dt 和输入快照（input 可为 NULL，表示全零输入）；
- *   2. frame_index += 1；
- *   3. reset 帧 arena（上一帧的临时内存全部失效）；
- *   4. reset draw list（上一帧的命令不应该再被提交）。
+ *   2. 用上一帧的几何做命中测试，写入 hot_id，并处理释放捕获/点空白清焦点；
+ *   3. frame_index += 1；
+ *   4. reset 帧 arena（上一帧的临时内存全部失效）；
+ *   5. reset draw list（上一帧的命令不应该再被提交）。
  *
  * 必须在上一帧 end_frame 之后调用；重复 begin 在 Debug 下断言。
  */

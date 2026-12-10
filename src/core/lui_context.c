@@ -81,6 +81,28 @@ void lui_begin_frame(lui_context* ctx, const lui_input* input, float dt) {
         memset(&ctx->input, 0, sizeof(ctx->input));
     }
 
+    /*
+     * 命中测试只用上一帧的 world_rect：新节点第一帧不参与悬停/点击，
+     * 这样输入处理不会依赖本帧尚未运行的布局。hot_id 是后续控件声明
+     * 阶段判断 hover/pressed 的唯一依据。
+     */
+    ctx->hot_id = LUI_ID_NONE;
+    lui_node* hot = lui_node_hit_test(ctx, ctx->input.mouse_pos);
+    if (hot) {
+        ctx->hot_id = hot->id;
+    }
+
+    /* 在别处松开鼠标：放弃捕获；按在空白处：清掉焦点。 */
+    if ((ctx->input.mouse_released & LUI_MOUSE_LEFT) &&
+        ctx->active_id != LUI_ID_NONE && ctx->active_id != ctx->hot_id) {
+        ctx->active_id = LUI_ID_NONE;
+    }
+    if ((ctx->input.mouse_pressed & LUI_MOUSE_LEFT) &&
+        ctx->hot_id == LUI_ID_NONE) {
+        ctx->active_id = LUI_ID_NONE;
+        ctx->focus_id = LUI_ID_NONE;
+    }
+
     ++ctx->frame_index;
 
     /* 上一帧的临时内存和命令从这一刻起失效；宿主应已提交完上一帧。 */

@@ -135,6 +135,14 @@ static lui_node* node_activate(lui_context* ctx, lui_node* parent,
     node_unlink(node);
     node_append(parent, node);
 
+    /* 每帧状态清零；控件在自己的声明阶段重新设置。 */
+    node->flags &= ~(uint32_t)(LUI_NODE_FLAG_INTERACTIVE |
+                               LUI_NODE_FLAG_CLIP | LUI_NODE_FLAG_DISABLED |
+                               LUI_NODE_FLAG_HIDDEN);
+    node->state = LUI_STATE_NORMAL;
+    node->scroll = lui_v2(0.0f, 0.0f);
+    node->clip_rect = lui_rect_make(0.0f, 0.0f, 0.0f, 0.0f);
+
     node->flags |= LUI_NODE_FLAG_VISITED;
     ctx->current = node;
     return node;
@@ -269,6 +277,63 @@ lui_node* lui_node_find(lui_context* ctx, lui_id id) {
     return find_recursive(ctx->root.first_child, id);
 }
 
+void lui_node_clear_user(lui_context* ctx, lui_node* node) {
+    if (!node) {
+        return;
+    }
+    if (node->user_destroy) {
+        node->user_destroy(ctx, node->user);
+    }
+    node->user = NULL;
+    node->user_destroy = NULL;
+}
+
+/* -------------------------------------------------------------------------
+ * 命中测试
+ * ---------------------------------------------------------------------- */
+
+static lui_node* hit_recursive(lui_node* node, lui_vec2 pos, lui_rect clip) {
+    if (node->flags & (LUI_NODE_FLAG_HIDDEN | LUI_NODE_FLAG_DISABLED)) {
+        return NULL;
+    }
+
+    if (node->flags & LUI_NODE_FLAG_CLIP) {
+        lui_rect clipped;
+        if (!lui_rect_intersect(clip, node->clip_rect, &clipped)) {
+            return NULL;
+        }
+        clip = clipped;
+    }
+
+    if (!lui_rect_contains(clip, pos)) {
+        return NULL;
+    }
+
+    /* 后声明的兄弟在上层，所以从 last_child 往前找。 */
+    for (lui_node* child = node->last_child; child;
+         child = child->prev_sibling) {
+        lui_node* found = hit_recursive(child, pos, clip);
+        if (found) {
+            return found;
+        }
+    }
+
+    if ((node->flags & LUI_NODE_FLAG_INTERACTIVE) &&
+        lui_rect_contains(node->world_rect, pos)) {
+        return node;
+    }
+    return NULL;
+}
+
+lui_node* lui_node_hit_test(lui_context* ctx, lui_vec2 screen_pos) {
+    if (!ctx || !ctx->root.first_child) {
+        return NULL;
+    }
+
+    return hit_recursive(ctx->root.first_child, screen_pos,
+                         ctx->draw_list.base_clip);
+}
+
 /* -------------------------------------------------------------------------
  * 剪枝与释放
  * ---------------------------------------------------------------------- */
@@ -279,6 +344,10 @@ static void destroy_subtree(lui_context* ctx, lui_node* node) {
         lui_node* next = child->next_sibling;
         destroy_subtree(ctx, child);
         child = next;
+    }
+
+    if (node->user_destroy) {
+        node->user_destroy(ctx, node->user);
     }
 
     lui_free(&ctx->allocator, node, sizeof(*node), LUI_ALIGNOF(lui_node));

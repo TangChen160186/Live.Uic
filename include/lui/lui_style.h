@@ -88,7 +88,8 @@ void lui_style_resolve(struct lui_context* ctx, struct lui_node* node,
 
 /*
  * 解析整棵树（先序，父先于子）。由 lui_end_frame 在布局之前调用。
- * 当前帧的 state 固定为 LUI_STATE_NORMAL，交互状态在第 9 章接入。
+ * 每个节点用自己的 node->state（LUI_STATE_*）做状态派生；控件在声明阶段
+ * 根据输入写入 state，非交互节点保持 NORMAL。
  */
 void lui_style_run(struct lui_context* ctx);
 

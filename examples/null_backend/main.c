@@ -2,7 +2,11 @@
  * 空后端示例：不创建窗口、不接触任何图形 API，只把 draw list 打印出来。
  *
  * 第 6 章起，这个示例也走完整的帧流水线：
- *   begin_frame → 声明 panel/label → end_frame（剪枝 → 布局 → paint）→ 打印命令。
+ *   begin_frame → 声明 panel/控件 → end_frame（剪枝 → 布局 → paint）→ 打印命令。
+ *
+ * 第 9 章的示例把 button/checkbox/slider/text_input/scroll_view 放进同一个
+ * panel，展示它们生成的 RECT/TEXT 命令；真正处理鼠标键盘由宿主的输入快照
+ * 驱动，测试里用合成输入覆盖。
  *
  * 真正的 OpenGL 后端会在第 13 章实现；它和这个文件读取的是同一份命令流。
  *
@@ -70,13 +74,17 @@ static void print_command(const lui_draw_cmd* cmd, uint32_t index) {
 int main(void) {
     lui_context_desc desc;
     memset(&desc, 0, sizeof(desc));
-    desc.base_clip = lui_rect_make(0.0f, 0.0f, 320.0f, 200.0f);
+    desc.base_clip = lui_rect_make(0.0f, 0.0f, 480.0f, 320.0f);
 
     lui_context* ctx = lui_context_create(&desc);
     if (!ctx) {
         fprintf(stderr, "failed to create context\n");
         return 1;
     }
+
+    static bool enabled = false;
+    static float volume = 0.5f;
+    static char name[32] = "Live.UI";
 
     lui_stack_params params = lui_stack_params_default();
     params.gap = 8.0f;
@@ -92,8 +100,19 @@ int main(void) {
     }
     lui_node_set_layout(panel, &lui_layout_stack_iface, &params);
 
-    lui_label(ctx, "title", "Live.UI");
-    lui_label(ctx, "subtitle", "panel + label from the tree");
+    lui_label(ctx, "title", "Live.UI widgets");
+    lui_label(ctx, "subtitle", "button / checkbox / slider / text_input / scroll");
+
+    (void)lui_button(ctx, "ok", "OK");
+    (void)lui_checkbox(ctx, "enable", "Enable", &enabled);
+    (void)lui_slider(ctx, "volume", &volume, 0.0f, 1.0f);
+    (void)lui_text_input(ctx, "name", name, sizeof(name));
+
+    lui_scroll_view_begin(ctx, "list", 48.0f);
+    lui_label(ctx, "item-1", "scroll item 1");
+    lui_label(ctx, "item-2", "scroll item 2");
+    lui_label(ctx, "item-3", "scroll item 3");
+    lui_scroll_view_end(ctx);
 
     lui_panel_end(ctx);
     lui_end_frame(ctx);

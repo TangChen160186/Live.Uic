@@ -20,9 +20,30 @@ static void paint_node(lui_node* node, lui_paint_ctx* ctx) {
         node->paint(node, ctx);
     }
 
+    /*
+     * CLIP 节点先画自己（背景/边框不受裁剪），再压入子树裁剪矩形。
+     * 裁剪入栈失败（嵌套过深）时宁可不画子树，也不要画出界。
+     */
+    bool clipped = (node->flags & LUI_NODE_FLAG_CLIP) != 0u;
+    if (clipped && lui_rect_is_empty(node->clip_rect)) {
+        return;
+    }
+
+    bool pushed = false;
+    if (clipped) {
+        pushed = lui_paint_push_clip(ctx, node->clip_rect);
+        if (!pushed) {
+            return;
+        }
+    }
+
     for (lui_node* child = node->first_child; child;
          child = child->next_sibling) {
         paint_node(child, ctx);
+    }
+
+    if (pushed) {
+        lui_paint_pop_clip(ctx);
     }
 }
 

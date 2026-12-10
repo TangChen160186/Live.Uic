@@ -79,6 +79,7 @@ static lui_vec2 stack_measure(lui_node* node, lui_vec2 available) {
     const lui_inset padding = stack_total_padding(node, params);
 
     bool horizontal = params->direction == LUI_STACK_HORIZONTAL;
+    bool overflow = params->allow_overflow;
     lui_vec2 content = available;
     if (content.x >= 0.0f) {
         content.x =
@@ -98,13 +99,21 @@ static lui_vec2 stack_measure(lui_node* node, lui_vec2 available) {
         float before = count > 0 ? params->gap : 0.0f;
         lui_vec2 child_available = content;
 
+        /*
+         * 溢出模式：主轴不约束子节点，让它按自然尺寸参与内容高度计算。
+         * 非溢出模式：沿主轴逐步扣除前面子节点占用的空间。
+         */
         if (horizontal) {
-            if (child_available.x >= 0.0f) {
+            if (overflow) {
+                child_available.x = -1.0f;
+            } else if (child_available.x >= 0.0f) {
                 child_available.x = sanitize_size(child_available.x -
                                                   main_total - before);
             }
         } else {
-            if (child_available.y >= 0.0f) {
+            if (overflow) {
+                child_available.y = -1.0f;
+            } else if (child_available.y >= 0.0f) {
                 child_available.y = sanitize_size(child_available.y -
                                                   main_total - before);
             }
@@ -125,9 +134,20 @@ static lui_vec2 stack_measure(lui_node* node, lui_vec2 available) {
     width += padding.left + padding.right;
     height += padding.top + padding.bottom;
 
-    /* preferred_size 作为容器的最小尺寸。 */
-    width = LUI_MAX(width, node->preferred_size.x);
-    height = LUI_MAX(height, node->preferred_size.y);
+    /* 自然内容尺寸；滚动容器用它计算可滚动范围。 */
+    node->content_size = lui_v2(sanitize_size(width), sanitize_size(height));
+
+    if (overflow) {
+        /* 滚动视口：尺寸优先取调用者设置的 preferred_size。 */
+        width = LUI_MAX(width, node->preferred_size.x);
+        if (node->preferred_size.y > 0.0f) {
+            height = node->preferred_size.y;
+        }
+    } else {
+        /* preferred_size 作为容器的最小尺寸。 */
+        width = LUI_MAX(width, node->preferred_size.x);
+        height = LUI_MAX(height, node->preferred_size.y);
+    }
 
     if (available.x >= 0.0f) {
         width = LUI_MIN(width, available.x);
@@ -146,8 +166,10 @@ static void stack_arrange(lui_node* node, lui_rect final_rect) {
     const lui_stack_params* params = stack_params(node, &fallback);
 
     bool horizontal = params->direction == LUI_STACK_HORIZONTAL;
-    lui_rect content = sanitize_rect(
-        lui_rect_inset_by(node->rect, stack_total_padding(node, params)));
+    bool overflow = params->allow_overflow;
+    lui_inset padding = stack_total_padding(node, params);
+    lui_rect content =
+        sanitize_rect(lui_rect_inset_by(node->rect, padding));
 
     float main_start = horizontal ? content.x - node->rect.x
                                   : content.y - node->rect.y;
@@ -162,6 +184,7 @@ static void stack_arrange(lui_node* node, lui_rect final_rect) {
      * 被前面占掉的空间。
      */
     float main_total = 0.0f;
+    float cross_max = 0.0f;
     uint32_t count = 0;
 
     for (lui_node* child = node->first_child; child;
@@ -172,21 +195,37 @@ static void stack_arrange(lui_node* node, lui_rect final_rect) {
                        : lui_v2(content_cross, -1.0f);
 
         if (horizontal) {
-            if (content_main >= 0.0f) {
+            if (overflow) {
+                child_available.x = -1.0f;
+            } else if (content_main >= 0.0f) {
                 child_available.x =
                     sanitize_size(content_main - main_total - before);
             }
         } else {
-            if (content_main >= 0.0f) {
+            if (overflow) {
+                child_available.y = -1.0f;
+            } else if (content_main >= 0.0f) {
                 child_available.y =
                     sanitize_size(content_main - main_total - before);
             }
         }
 
         lui_vec2 child_size = lui_layout_measure(child, child_available);
-        main_total += before + (horizontal ? child_size.x : child_size.y);
+        float child_main = horizontal ? child_size.x : child_size.y;
+        float child_cross = horizontal ? child_size.y : child_size.x;
+        main_total += before + child_main;
+        if (child_cross > cross_max) {
+            cross_max = child_cross;
+        }
         ++count;
     }
+
+    /* 自然内容尺寸：滚动容器据此 clamp offset。 */
+    float natural_width = horizontal ? main_total : cross_max;
+    float natural_height = horizontal ? cross_max : main_total;
+    node->content_size =
+        lui_v2(sanitize_size(natural_width + padding.left + padding.right),
+               sanitize_size(natural_height + padding.top + padding.bottom));
 
     /* 主轴对齐：只分配剩余的正空间；溢出时从 start 开始。 */
     float free_space = content_main - main_total;
@@ -217,11 +256,15 @@ static void stack_arrange(lui_node* node, lui_rect final_rect) {
             horizontal ? lui_v2(-1.0f, content_cross)
                        : lui_v2(content_cross, -1.0f);
         if (horizontal) {
-            if (content_main >= 0.0f) {
+            if (overflow) {
+                child_available.x = -1.0f;
+            } else if (content_main >= 0.0f) {
                 child_available.x = sanitize_size(content_main - used_main);
             }
         } else {
-            if (content_main >= 0.0f) {
+            if (overflow) {
+                child_available.y = -1.0f;
+            } else if (content_main >= 0.0f) {
                 child_available.y = sanitize_size(content_main - used_main);
             }
         }
@@ -290,7 +333,16 @@ void lui_layout_update_world(lui_node* node, lui_vec2 parent_world_pos) {
                                      node->rect.y + parent_world_pos.y,
                                      node->rect.w, node->rect.h);
 
-    lui_vec2 child_parent = lui_v2(node->world_rect.x, node->world_rect.y);
+    if (node->flags & LUI_NODE_FLAG_CLIP) {
+        node->clip_rect = node->world_rect;
+    }
+
+    /*
+     * scroll 只移动子节点的世界坐标：内容仍然按原布局结果保存在 rect 里，
+     * 下一帧重新布局时不会被偏移污染。嵌套滚动会逐层叠加。
+     */
+    lui_vec2 child_parent = lui_v2(node->world_rect.x - node->scroll.x,
+                                   node->world_rect.y - node->scroll.y);
     for (lui_node* child = node->first_child; child;
          child = child->next_sibling) {
         lui_layout_update_world(child, child_parent);

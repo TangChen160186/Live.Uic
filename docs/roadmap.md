@@ -6,7 +6,7 @@
 2. 跑通这一章的测试/示例；
 3. 指出这一层对外暴露的契约，以及它**不**负责什么。
 
-> 状态：第 0–5 章完成。第 6 章是下一步。
+> 状态：第 0–6 章完成。第 7 章是下一步。
 
 ## 第 0 章：架构与约定
 
@@ -75,16 +75,20 @@
 - **检查点**：用纯数据构造一棵树，断言每个节点的 `rect` 与 `world_rect`；嵌套时子节点矩形相对父节点。
 - **不做什么**：不做 flex-grow/shrink 全集；不做文本换行、grid、滚动与布局缓存。
 
-## 第 6 章：Paint 与第一批可见控件
+## [第 6 章：Paint 与第一批可见控件](chapters/06-paint.md)（已完成）
 
 - **目标**：第一次把 UI 画出来（哪怕是终端/空后端）。
-- **内容**：
-  - 先序 paint 遍历、裁剪栈；
-  - `lui_paint_ctx`、辅助函数 `lui_draw_rect`；
-  - `panel`（背景/边框/圆角）；
-  - `label`（先用占位矩形表示文字）；
-  - 把第 2 章的空后端接上。
-- **检查点**：一棵 panel + label 的树能生成有顺序的 rect 命令。
+- **产出**：
+  - 先序 paint 遍历：父节点先于子节点、兄弟按声明顺序；paint 阶段只读树；
+  - `lui_paint_ctx`、`lui_paint_fn`；`lui_paint_run` 由 `end_frame` 调用，两端断言裁剪栈干净；
+  - 辅助函数 `lui_paint_rect` / `lui_paint_rect_border` / `lui_paint_push_clip` / `lui_paint_pop_clip`（带 paint 前缀，避免和 draw list 的 `lui_draw_rect` 重名）；
+  - `LUI_NODE_FLAG_HIDDEN`：隐藏节点和整棵子树都不产生命令，但仍参与声明/布局/剪枝；
+  - `panel`：默认纵向 stack，背景 + 1px 边框 + 4px 圆角，颜色先写死；
+  - `label`：按字节数 × 8 估宽、高 16 的占位矩形，不保存文本指针；
+  - 空后端示例改为 context → 声明 panel/label → `end_frame` → 打印命令；
+  - 测试：panel+label 几何/顺序、先序 custom 命令、裁剪交集、隐藏子树（4 组）。
+- **检查点**：一棵 panel + label 的树能生成有顺序的 rect 命令；命令的 `clip` 是完整裁剪矩形，后端直接设 scissor。
+- **不做什么**：不做样式系统、真实文本、节点级裁剪、命中测试与批处理；分别留给第 7、8、10、9、13 章。
 
 ## 第 7 章：样式系统
 

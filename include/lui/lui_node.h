@@ -13,14 +13,16 @@
 
 #include "lui_layout.h"
 #include "lui_math.h"
+#include "lui_paint.h"
 #include "lui_types.h"
 
 struct lui_context;
 
-/* 节点标志。前两个由框架维护；后续章节会加入可见、可交互、可聚焦等标志。 */
+/* 节点标志。VISITED/ROOT 由框架维护；HIDDEN 由使用者设置。 */
 enum {
     LUI_NODE_FLAG_VISITED = 1u << 0, /* 本帧被声明过；帧末清除 */
-    LUI_NODE_FLAG_ROOT = 1u << 1     /* context 内嵌的树根，不是普通节点 */
+    LUI_NODE_FLAG_ROOT = 1u << 1,    /* context 内嵌的树根，不是普通节点 */
+    LUI_NODE_FLAG_HIDDEN = 1u << 2    /* 隐藏：不绘制，子树也不绘制 */
 };
 
 /*
@@ -44,6 +46,7 @@ typedef struct lui_node {
 
     lui_layout layout;       /* 布局策略；iface=NULL 等价 none */
     lui_vec2 preferred_size; /* 期望尺寸：none 使用；stack 作为最小尺寸 */
+    lui_paint_fn paint;      /* 控件绘制回调；NULL 表示不绘制 */
 
     lui_rect rect;       /* 父坐标；第 5 章布局写入 */
     lui_rect world_rect; /* 屏幕坐标；第 5 章布局写入 */

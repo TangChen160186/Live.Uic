@@ -101,14 +101,14 @@ void lui_end_frame(lui_context* ctx) {
     }
 
     /*
-     * 先剪枝：本帧没有声明过的节点连同子树释放；然后布局，把最终矩形写进
-     * rect / world_rect。第 6 章会在布局之后接 paint；它们都依赖 draw list
-     * 在返回后仍然可读。
+     * 顺序固定：剪枝 → 布局 → paint。paint 只读树，命令写进 draw list；
+     * 返回后 draw list 仍然可读，宿主可以继续提交或检查命令。
      */
     LUI_ASSERT(ctx->current == &ctx->root);
     ctx->current = &ctx->root;
     lui_node_prune(ctx);
     lui_layout_run(ctx);
+    lui_paint_run(ctx);
 
     ctx->in_frame = false;
 }

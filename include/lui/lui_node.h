@@ -11,6 +11,7 @@
 #ifndef LUI_NODE_H
 #define LUI_NODE_H
 
+#include "lui_layout.h"
 #include "lui_math.h"
 #include "lui_types.h"
 
@@ -41,11 +42,32 @@ typedef struct lui_node {
 
     uint32_t flags; /* LUI_NODE_FLAG_* 位掩码 */
 
+    lui_layout layout;       /* 布局策略；iface=NULL 等价 none */
+    lui_vec2 preferred_size; /* 期望尺寸：none 使用；stack 作为最小尺寸 */
+
     lui_rect rect;       /* 父坐标；第 5 章布局写入 */
     lui_rect world_rect; /* 屏幕坐标；第 5 章布局写入 */
 
     void* user; /* 控件自己的数据，框架不解释 */
 } lui_node;
+
+static inline void lui_node_set_layout(lui_node* node,
+                                       const lui_layout_iface* iface,
+                                       void* data) {
+    if (!node) {
+        return;
+    }
+    node->layout.iface = iface;
+    node->layout.data = data;
+}
+
+static inline void lui_node_set_preferred_size(lui_node* node, float width,
+                                               float height) {
+    if (!node) {
+        return;
+    }
+    node->preferred_size = lui_v2(width, height);
+}
 
 /* -------------------------------------------------------------------------
  * ID

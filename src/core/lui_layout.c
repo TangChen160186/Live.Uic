@@ -1,0 +1,318 @@
+#include "lui/lui_layout.h"
+
+#include "lui/lui_context.h"
+#include "lui/lui_node.h"
+
+/* -------------------------------------------------------------------------
+ * 小工具
+ * ---------------------------------------------------------------------- */
+
+static lui_rect sanitize_rect(lui_rect r) {
+    if (r.w < 0.0f) {
+        r.w = 0.0f;
+    }
+    if (r.h < 0.0f) {
+        r.h = 0.0f;
+    }
+    return r;
+}
+
+static float sanitize_size(float v) { return v > 0.0f ? v : 0.0f; }
+
+static lui_stack_params stack_fallback(void) {
+    return lui_stack_params_default();
+}
+
+static const lui_stack_params* stack_params(const lui_node* node,
+                                            lui_stack_params* fallback) {
+    if (node->layout.data) {
+        return (const lui_stack_params*)node->layout.data;
+    }
+    *fallback = stack_fallback();
+    return fallback;
+}
+
+/* -------------------------------------------------------------------------
+ * none：叶子布局
+ * ---------------------------------------------------------------------- */
+
+static lui_vec2 none_measure(lui_node* node, lui_vec2 available) {
+    float w = node->preferred_size.x;
+    float h = node->preferred_size.y;
+
+    if (available.x >= 0.0f) {
+        w = LUI_MIN(w, available.x);
+    }
+    if (available.y >= 0.0f) {
+        h = LUI_MIN(h, available.y);
+    }
+    return lui_v2(sanitize_size(w), sanitize_size(h));
+}
+
+static void none_arrange(lui_node* node, lui_rect final_rect) {
+    node->rect = sanitize_rect(final_rect);
+}
+
+const lui_layout_iface lui_layout_none_iface = {"none", none_measure,
+                                                none_arrange};
+
+/* -------------------------------------------------------------------------
+ * stack：单行/单列
+ * ---------------------------------------------------------------------- */
+
+static lui_vec2 stack_measure(lui_node* node, lui_vec2 available) {
+    lui_stack_params fallback;
+    const lui_stack_params* params = stack_params(node, &fallback);
+
+    bool horizontal = params->direction == LUI_STACK_HORIZONTAL;
+    lui_vec2 content = available;
+    if (content.x >= 0.0f) {
+        content.x = sanitize_size(content.x - params->padding.left -
+                                  params->padding.right);
+    }
+    if (content.y >= 0.0f) {
+        content.y = sanitize_size(content.y - params->padding.top -
+                                  params->padding.bottom);
+    }
+
+    float main_total = 0.0f;
+    float cross_max = 0.0f;
+    uint32_t count = 0;
+
+    for (lui_node* child = node->first_child; child;
+         child = child->next_sibling) {
+        float before = count > 0 ? params->gap : 0.0f;
+        lui_vec2 child_available = content;
+
+        if (horizontal) {
+            if (child_available.x >= 0.0f) {
+                child_available.x = sanitize_size(child_available.x -
+                                                  main_total - before);
+            }
+        } else {
+            if (child_available.y >= 0.0f) {
+                child_available.y = sanitize_size(child_available.y -
+                                                  main_total - before);
+            }
+        }
+
+        lui_vec2 child_size = lui_layout_measure(child, child_available);
+        float child_main = horizontal ? child_size.x : child_size.y;
+        float child_cross = horizontal ? child_size.y : child_size.x;
+
+        main_total += before + child_main;
+        cross_max = LUI_MAX(cross_max, child_cross);
+        ++count;
+    }
+
+    float width = horizontal ? main_total : cross_max;
+    float height = horizontal ? cross_max : main_total;
+
+    width += params->padding.left + params->padding.right;
+    height += params->padding.top + params->padding.bottom;
+
+    /* preferred_size 作为容器的最小尺寸。 */
+    width = LUI_MAX(width, node->preferred_size.x);
+    height = LUI_MAX(height, node->preferred_size.y);
+
+    if (available.x >= 0.0f) {
+        width = LUI_MIN(width, available.x);
+    }
+    if (available.y >= 0.0f) {
+        height = LUI_MIN(height, available.y);
+    }
+
+    return lui_v2(sanitize_size(width), sanitize_size(height));
+}
+
+static void stack_arrange(lui_node* node, lui_rect final_rect) {
+    node->rect = sanitize_rect(final_rect);
+
+    lui_stack_params fallback;
+    const lui_stack_params* params = stack_params(node, &fallback);
+
+    bool horizontal = params->direction == LUI_STACK_HORIZONTAL;
+    lui_rect content = sanitize_rect(lui_rect_inset_by(node->rect, params->padding));
+
+    float main_start = horizontal ? content.x - node->rect.x
+                                  : content.y - node->rect.y;
+    float cross_start = horizontal ? content.y - node->rect.y
+                                   : content.x - node->rect.x;
+    float content_main = horizontal ? content.w : content.h;
+    float content_cross = horizontal ? content.h : content.w;
+
+    /*
+     * 第一遍：只 measure，算出子节点总主轴尺寸和剩余空间。
+     * 子节点沿主轴依次获得"剩余可用空间"，避免后面的子节点看到已经
+     * 被前面占掉的空间。
+     */
+    float main_total = 0.0f;
+    uint32_t count = 0;
+
+    for (lui_node* child = node->first_child; child;
+         child = child->next_sibling) {
+        float before = count > 0 ? params->gap : 0.0f;
+        lui_vec2 child_available =
+            horizontal ? lui_v2(-1.0f, content_cross)
+                       : lui_v2(content_cross, -1.0f);
+
+        if (horizontal) {
+            if (content_main >= 0.0f) {
+                child_available.x =
+                    sanitize_size(content_main - main_total - before);
+            }
+        } else {
+            if (content_main >= 0.0f) {
+                child_available.y =
+                    sanitize_size(content_main - main_total - before);
+            }
+        }
+
+        lui_vec2 child_size = lui_layout_measure(child, child_available);
+        main_total += before + (horizontal ? child_size.x : child_size.y);
+        ++count;
+    }
+
+    /* 主轴对齐：只分配剩余的正空间；溢出时从 start 开始。 */
+    float free_space = content_main - main_total;
+    float cursor = main_start;
+    if (free_space > 0.0f) {
+        if (params->main_align == LUI_ALIGN_CENTER) {
+            cursor += free_space * 0.5f;
+        } else if (params->main_align == LUI_ALIGN_END) {
+            cursor += free_space;
+        }
+    }
+
+    /*
+     * 第二遍：重新 measure（布局是纯函数，结果与第一遍一致），然后 arrange。
+     * 不缓存子节点尺寸，换取实现简单；第 15 章再做布局缓存。
+     */
+    count = 0;
+    float used_main = 0.0f;
+
+    for (lui_node* child = node->first_child; child;
+         child = child->next_sibling) {
+        if (count > 0) {
+            cursor += params->gap;
+            used_main += params->gap;
+        }
+
+        lui_vec2 child_available =
+            horizontal ? lui_v2(-1.0f, content_cross)
+                       : lui_v2(content_cross, -1.0f);
+        if (horizontal) {
+            if (content_main >= 0.0f) {
+                child_available.x = sanitize_size(content_main - used_main);
+            }
+        } else {
+            if (content_main >= 0.0f) {
+                child_available.y = sanitize_size(content_main - used_main);
+            }
+        }
+
+        lui_vec2 child_size = lui_layout_measure(child, child_available);
+        float child_main = horizontal ? child_size.x : child_size.y;
+        float child_cross = horizontal ? child_size.y : child_size.x;
+        float cross_pos = cross_start;
+
+        if (content_cross >= 0.0f) {
+            if (params->cross_align == LUI_ALIGN_STRETCH) {
+                child_cross = content_cross;
+            } else if (params->cross_align == LUI_ALIGN_CENTER) {
+                cross_pos += (content_cross - child_cross) * 0.5f;
+            } else if (params->cross_align == LUI_ALIGN_END) {
+                cross_pos += content_cross - child_cross;
+            }
+        }
+
+        lui_rect child_rect =
+            horizontal
+                ? lui_rect_make(cursor, cross_pos, child_main, child_cross)
+                : lui_rect_make(cross_pos, cursor, child_cross, child_main);
+
+        lui_layout_arrange(child, child_rect);
+
+        cursor += child_main;
+        used_main += child_main;
+        ++count;
+    }
+}
+
+const lui_layout_iface lui_layout_stack_iface = {"stack", stack_measure,
+                                                 stack_arrange};
+
+/* -------------------------------------------------------------------------
+ * 入口
+ * ---------------------------------------------------------------------- */
+
+lui_vec2 lui_layout_measure(lui_node* node, lui_vec2 available) {
+    if (!node) {
+        return lui_v2(0.0f, 0.0f);
+    }
+
+    const lui_layout_iface* iface =
+        node->layout.iface ? node->layout.iface : &lui_layout_none_iface;
+    return iface->measure(node, available);
+}
+
+void lui_layout_arrange(lui_node* node, lui_rect final_rect) {
+    if (!node) {
+        return;
+    }
+
+    const lui_layout_iface* iface =
+        node->layout.iface ? node->layout.iface : &lui_layout_none_iface;
+    iface->arrange(node, final_rect);
+}
+
+void lui_layout_update_world(lui_node* node, lui_vec2 parent_world_pos) {
+    if (!node) {
+        return;
+    }
+
+    node->world_rect = lui_rect_make(node->rect.x + parent_world_pos.x,
+                                     node->rect.y + parent_world_pos.y,
+                                     node->rect.w, node->rect.h);
+
+    lui_vec2 child_parent = lui_v2(node->world_rect.x, node->world_rect.y);
+    for (lui_node* child = node->first_child; child;
+         child = child->next_sibling) {
+        lui_layout_update_world(child, child_parent);
+    }
+}
+
+void lui_layout_run(lui_context* ctx) {
+    if (!ctx) {
+        return;
+    }
+
+    /* 根节点坐标系的原点固定在 (0,0)，视口的屏幕位置由 world_rect 记录。 */
+    lui_rect viewport = sanitize_rect(ctx->draw_list.base_clip);
+    ctx->root.rect = lui_rect_make(0.0f, 0.0f, viewport.w, viewport.h);
+    ctx->root.world_rect = viewport;
+
+    if (!ctx->root.first_child) {
+        return;
+    }
+
+    /*
+     * 根默认是 overlay：每个顶层子节点都拿到整个视口。
+     * 给根设置 stack 布局后，顶层子节点按行/列排列。
+     */
+    if (ctx->root.layout.iface &&
+        ctx->root.layout.iface != &lui_layout_none_iface) {
+        ctx->root.layout.iface->arrange(&ctx->root, ctx->root.rect);
+    } else {
+        for (lui_node* child = ctx->root.first_child; child;
+             child = child->next_sibling) {
+            lui_layout_arrange(child, ctx->root.rect);
+        }
+    }
+
+    lui_vec2 viewport_pos = lui_v2(viewport.x, viewport.y);
+    for (lui_node* child = ctx->root.first_child; child;
+         child = child->next_sibling) {
+        lui_layout_update_world(child, viewport_pos);
+    }
+}

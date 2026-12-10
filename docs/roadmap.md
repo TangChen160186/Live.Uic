@@ -6,7 +6,7 @@
 2. 跑通这一章的测试/示例；
 3. 指出这一层对外暴露的契约，以及它**不**负责什么。
 
-> 状态：第 0–4 章完成。第 5 章是下一步。
+> 状态：第 0–5 章完成。第 6 章是下一步。
 
 ## 第 0 章：架构与约定
 
@@ -62,17 +62,18 @@
 - **检查点**：同一 ID 跨帧复用同一节点；删掉声明后下一帧连同子树被剪掉；改变声明顺序时兄弟顺序跟着变。
 - **不做什么**：不做布局/绘制/命中测试；节点池留到第 15 章。
 
-## 第 5 章：布局系统
+## [第 5 章：布局系统](chapters/05-layout.md)（已完成）
 
 - **目标**：让节点有位置和尺寸。
-- **内容**：
-  - `lui_layout_iface`（measure/arrange）；
-  - `lui_layout_none`；
-  - `lui_layout_stack`：方向、gap、padding、主轴/交叉轴对齐；
-  - `world_rect` 计算；
-  - 测试：固定尺寸、拉伸、嵌套 stack、无约束测量。
-- **检查点**：用纯数据构造一棵树，断言每个节点的最终矩形。
-- **不做什么**：不做 flex 的全部特性；不做文本换行。
+- **产出**：
+  - `lui_layout_iface`：measure（自底向上）/ arrange（自顶向下）；`available < 0` 表示无约束；
+  - `lui_layout_none`：接受父节点给的最终矩形，`preferred_size` 只参与 measure；
+  - `lui_layout_stack`：方向、gap、padding、主轴 START/CENTER/END、交叉轴 START/CENTER/END/STRETCH；
+  - 根默认 overlay：顶层子节点都拿到整个视口；给根设置 stack 后按行/列排列顶层子节点；
+  - `world_rect` 沿父链累加，`base_clip` 的原点平移整个 UI；
+  - 测试：none、纵向 stack、主轴居中、交叉轴 stretch/center、嵌套、viewport 偏移、根 stack（7 组）。
+- **检查点**：用纯数据构造一棵树，断言每个节点的 `rect` 与 `world_rect`；嵌套时子节点矩形相对父节点。
+- **不做什么**：不做 flex-grow/shrink 全集；不做文本换行、grid、滚动与布局缓存。
 
 ## 第 6 章：Paint 与第一批可见控件
 

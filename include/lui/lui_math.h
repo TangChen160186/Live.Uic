@@ -20,6 +20,11 @@ typedef struct lui_rect {
     float x, y, w, h;
 } lui_rect;
 
+/* 四条边的内缩量，常用于 padding。 */
+typedef struct lui_inset {
+    float left, top, right, bottom;
+} lui_inset;
+
 /* ---- vec2 ---- */
 
 static inline lui_vec2 lui_v2(float x, float y) {
@@ -124,6 +129,26 @@ static inline lui_rect lui_rect_inset_ltrb(lui_rect r, float left, float top,
                                            float right, float bottom) {
     return lui_rect_make(r.x + left, r.y + top, r.w - left - right,
                     r.h - top - bottom);
+}
+
+static inline lui_inset lui_inset_make(float left, float top, float right,
+                                       float bottom) {
+    lui_inset in;
+    in.left = left;
+    in.top = top;
+    in.right = right;
+    in.bottom = bottom;
+    return in;
+}
+
+static inline lui_inset lui_inset_all(float value) {
+    return lui_inset_make(value, value, value, value);
+}
+
+/* 按 inset 收缩矩形；结果可能为负，调用者按需 clamp 到 0。 */
+static inline lui_rect lui_rect_inset_by(lui_rect r, lui_inset in) {
+    return lui_rect_make(r.x + in.left, r.y + in.top, r.w - in.left - in.right,
+                         r.h - in.top - in.bottom);
 }
 
 static inline lui_rect lui_rect_offset(lui_rect r, float dx, float dy) {

@@ -9,9 +9,9 @@
 - **核心可抽离**：分配器、布局、样式、动画、字体、绘制命令流都可以替换。
 - **不绑定图形 API**：框架不包含 OpenGL/D3D/Vulkan 后端。后端只是 `examples/` 里的消费者。
 
-> 当前状态：第 2 章"DrawList 与空后端"已完成（命令流、裁剪栈、测试、终端示例）。
-> 第 1 章的分配器、Arena、几何与颜色已稳定。
-> 教程：[第 1 章](docs/chapters/01-core.md) · [第 2 章](docs/chapters/02-drawlist.md)。
+> 当前状态：第 3 章"Context 与帧循环"已完成（生命周期、输入快照、帧 arena、测试）。
+> 第 1 章的分配器、Arena、几何与颜色，以及第 2 章的命令流已稳定。
+> 教程：[第 1 章](docs/chapters/01-core.md) · [第 2 章](docs/chapters/02-drawlist.md) · [第 3 章](docs/chapters/03-context.md)。
 > 完整的架构与后续章节见 [docs/00-architecture.md](docs/00-architecture.md) 与 [docs/roadmap.md](docs/roadmap.md)。
 
 ## 设计原则
@@ -88,6 +88,7 @@ include/lui/          公共头文件（使用者只需要 include 这里）
   lui_math.h          vec2 / rect
   lui_color.h         颜色
   lui_draw_list.h     绘制命令流与裁剪栈
+  lui_context.h       上下文、输入快照与帧循环
 src/core/             核心实现
 tests/                不依赖 GPU 的单元测试
 docs/                 架构、路线图、分章教程
@@ -103,8 +104,8 @@ tools/premake5/       gen_vs.bat 自动下载的 premake5（忽略）
 | 0 | 架构与约定 | 文档完成 |
 | 1 | 分配器、Arena、几何、颜色 | **完成** |
 | 2 | DrawList 与空后端 | **完成** |
-| 3 | Context、帧循环、输入 | 下一步 |
-| 4 | 节点树与 ID | 待开始 |
+| 3 | Context、帧循环、输入 | **完成** |
+| 4 | 节点树与 ID | 下一步 |
 | 5 | 布局系统 | 待开始 |
 | 6 | Paint 与控件基类 | 待开始 |
 | 7 | 样式系统 | 待开始 |

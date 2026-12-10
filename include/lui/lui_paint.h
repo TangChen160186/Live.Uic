@@ -16,6 +16,7 @@
 #include "lui_color.h"
 #include "lui_draw_list.h"
 #include "lui_math.h"
+#include "lui_text.h"
 
 struct lui_node;
 struct lui_context;
@@ -53,5 +54,12 @@ bool lui_paint_rect_border(lui_paint_ctx* ctx, lui_rect rect, lui_color fill,
  */
 bool lui_paint_push_clip(lui_paint_ctx* ctx, lui_rect clip);
 void lui_paint_pop_clip(lui_paint_ctx* ctx);
+
+/*
+ * 文本命令：把 text 按 align 排进 rect，字形数组从当前帧的 frame arena
+ * 分配，因此只在当前帧内有效。返回 false 表示空文本、参数非法或分配失败。
+ */
+bool lui_paint_text(lui_paint_ctx* ctx, lui_rect rect, lui_color color,
+                    lui_font_id font, const char* text, lui_text_align align);
 
 #endif /* LUI_PAINT_H */

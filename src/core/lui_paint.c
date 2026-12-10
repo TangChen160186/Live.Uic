@@ -1,7 +1,10 @@
 #include "lui/lui_paint.h"
 
+#include "lui/lui_arena.h"
 #include "lui/lui_context.h"
 #include "lui/lui_node.h"
+
+#include <string.h>
 
 static void paint_node(lui_node* node, lui_paint_ctx* ctx) {
     if (!node) {
@@ -78,4 +81,31 @@ void lui_paint_pop_clip(lui_paint_ctx* ctx) {
     }
 
     lui_draw_list_pop_clip(ctx->draw_list);
+}
+
+bool lui_paint_text(lui_paint_ctx* ctx, lui_rect rect, lui_color color,
+                    lui_font_id font, const char* text, lui_text_align align) {
+    if (!ctx || !ctx->draw_list || !ctx->context || !text || !text[0]) {
+        return false;
+    }
+
+    /* 一个 UTF-8 字节最多对应一个字形，所以字节数是字形数的安全上界。 */
+    size_t bytes = strlen(text);
+    uint32_t max_glyphs = (uint32_t)bytes;
+    lui_glyph* glyphs =
+        LUI_ARENA_ARRAY(&ctx->context->frame_arena, lui_glyph, max_glyphs);
+    if (!glyphs) {
+        return false;
+    }
+
+    uint32_t count = lui_text_layout(ctx->context, font, text, rect, align,
+                                     glyphs, max_glyphs);
+    if (count == 0) {
+        return false;
+    }
+
+    const lui_font_iface* iface = lui_font_iface_for(ctx->context);
+    lui_texture_id texture =
+        (iface && iface->texture) ? iface->texture(font) : LUI_TEXTURE_NONE;
+    return lui_draw_text(ctx->draw_list, rect, color, texture, glyphs, count);
 }

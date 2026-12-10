@@ -9,9 +9,9 @@
 - **核心可抽离**：分配器、布局、样式、动画、字体、绘制命令流都可以替换。
 - **不绑定图形 API**：框架不包含 OpenGL/D3D/Vulkan 后端。后端只是 `examples/` 里的消费者。
 
-> 当前状态：第 8 章"文本与字体"已完成（UTF-8 解码、`lui_font_iface`、显式换行/对齐的文本布局、frame arena 字形负载、调试字体、label 真实文本）。
-> 第 1–7 章的分配器、Arena、几何、颜色、命令流、帧循环、节点树、布局、paint 与样式已稳定。
-> 教程：[第 1 章](docs/chapters/01-core.md) · [第 2 章](docs/chapters/02-drawlist.md) · [第 3 章](docs/chapters/03-context.md) · [第 4 章](docs/chapters/04-node-tree.md) · [第 5 章](docs/chapters/05-layout.md) · [第 6 章](docs/chapters/06-paint.md) · [第 7 章](docs/chapters/07-style.md) · [第 8 章](docs/chapters/08-text.md)。
+> 当前状态：第 9 章"控件、交互与滚动"已完成（命中测试、hot/active/focus、button/checkbox/slider/text_input/scroll_view、CLIP 裁剪与 allow_overflow 滚动）。
+> 第 1–8 章的分配器、Arena、几何、颜色、命令流、帧循环、节点树、布局、paint、样式与文本已稳定。
+> 教程：[第 1 章](docs/chapters/01-core.md) · [第 2 章](docs/chapters/02-drawlist.md) · [第 3 章](docs/chapters/03-context.md) · [第 4 章](docs/chapters/04-node-tree.md) · [第 5 章](docs/chapters/05-layout.md) · [第 6 章](docs/chapters/06-paint.md) · [第 7 章](docs/chapters/07-style.md) · [第 8 章](docs/chapters/08-text.md) · [第 9 章](docs/chapters/09-widgets.md)。
 > 完整的架构与后续章节见 [docs/00-architecture.md](docs/00-architecture.md) 与 [docs/roadmap.md](docs/roadmap.md)。
 
 ## 设计原则
@@ -96,7 +96,7 @@ include/lui/          公共头文件（使用者只需要 include 这里）
   lui_utf8.h          UTF-8 编解码与遍历
   lui_font.h          字体接口与内置调试字体
   lui_text.h          文本测量、换行/对齐布局
-  lui_widgets.h       panel / label 等内置控件
+  lui_widgets.h       panel / label / button / checkbox / slider / text_input / scroll_view
 src/core/             核心实现
 src/fonts/            调试字体等字体实现
 src/widgets/          内置控件实现
@@ -120,8 +120,8 @@ tools/premake5/       gen_vs.bat 自动下载的 premake5（忽略）
 | 6 | Paint 与控件基类 | **完成** |
 | 7 | 样式系统 | **完成** |
 | 8 | 文本与字体 | **完成** |
-| 9 | 基础控件 | 下一步 |
-| 10 | 裁剪与滚动 | 待开始 |
+| 9 | 基础控件 | **完成** |
+| 10 | 裁剪与滚动 | 下一步 |
 | 11 | 动画 | 待开始 |
 | 12 | 焦点与键盘 | 待开始 |
 | 13 | OpenGL 示例后端 | 待开始 |

@@ -141,7 +141,7 @@ void lui_style_resolve(struct lui_context* ctx, struct lui_node* node,
 static void resolve_subtree(struct lui_context* ctx,
                             const lui_style_iface* iface, lui_node* node,
                             const lui_style* parent) {
-    iface->resolve(ctx, node, LUI_STATE_NORMAL, parent, &node->style);
+    iface->resolve(ctx, node, node->state, parent, &node->style);
 
     for (lui_node* child = node->first_child; child;
          child = child->next_sibling) {

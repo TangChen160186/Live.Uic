@@ -71,6 +71,13 @@ typedef struct lui_stack_params {
     lui_inset padding;    /* 内容区内缩 */
     lui_align main_align; /* 主轴剩余空间的分配 */
     lui_align cross_align;
+
+    /*
+     * true 时主轴允许溢出：子节点按自然尺寸排列，不因剩余空间不足而收缩，
+     * 由滚动容器负责裁剪/滚动。此时 measure 的尺寸优先取 preferred_size
+     * （滚动视口高度），并把自然内容尺寸写入 node->content_size。
+     */
+    bool allow_overflow;
 } lui_stack_params;
 
 static inline lui_stack_params lui_stack_params_default(void) {
@@ -80,6 +87,7 @@ static inline lui_stack_params lui_stack_params_default(void) {
     p.padding = lui_inset_all(0.0f);
     p.main_align = LUI_ALIGN_START;
     p.cross_align = LUI_ALIGN_START;
+    p.allow_overflow = false;
     return p;
 }
 

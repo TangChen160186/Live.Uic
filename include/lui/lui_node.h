@@ -19,11 +19,17 @@
 
 struct lui_context;
 
-/* 节点标志。VISITED/ROOT 由框架维护；HIDDEN 由使用者设置。 */
+/*
+ * 节点标志。VISITED/ROOT 由框架维护；HIDDEN/DISABLED/CLIP/INTERACTIVE
+ * 属于"每帧状态"，节点被重新激活时由框架清掉，控件在声明阶段重新设置。
+ */
 enum {
-    LUI_NODE_FLAG_VISITED = 1u << 0, /* 本帧被声明过；帧末清除 */
-    LUI_NODE_FLAG_ROOT = 1u << 1,    /* context 内嵌的树根，不是普通节点 */
-    LUI_NODE_FLAG_HIDDEN = 1u << 2    /* 隐藏：不绘制，子树也不绘制 */
+    LUI_NODE_FLAG_VISITED = 1u << 0,     /* 本帧被声明过；帧末清除 */
+    LUI_NODE_FLAG_ROOT = 1u << 1,        /* context 内嵌的树根 */
+    LUI_NODE_FLAG_HIDDEN = 1u << 2,      /* 隐藏：不绘制，子树也不绘制 */
+    LUI_NODE_FLAG_INTERACTIVE = 1u << 3, /* 参与命中测试 */
+    LUI_NODE_FLAG_CLIP = 1u << 4,        /* 用 clip_rect 裁剪子树 */
+    LUI_NODE_FLAG_DISABLED = 1u << 5     /* 禁用：不参与命中，样式变灰 */
 };
 
 /*
@@ -45,6 +51,12 @@ typedef struct lui_node {
 
     uint32_t flags; /* LUI_NODE_FLAG_* 位掩码 */
 
+    /*
+     * 交互状态（LUI_STATE_* 位掩码）。控件在声明阶段根据输入写入，
+     * lui_style_run 用它做状态派生；框架在节点重新激活时清零。
+     */
+    uint32_t state;
+
     lui_layout layout;       /* 布局策略；iface=NULL 等价 none */
     lui_vec2 preferred_size; /* 期望尺寸：none 使用；stack 作为最小尺寸 */
     lui_paint_fn paint;      /* 控件绘制回调；NULL 表示不绘制 */
@@ -55,7 +67,22 @@ typedef struct lui_node {
     lui_rect rect;       /* 父坐标；第 5 章布局写入 */
     lui_rect world_rect; /* 屏幕坐标；第 5 章布局写入 */
 
+    /*
+     * 滚动偏移：只影响子节点的 world_rect，不改 rect/布局结果。
+     * content_size 是 stack(allow_overflow) 算出的内容尺寸，供滚动容器
+     * 估算可滚动范围。clip_rect 是 CLIP 节点的裁剪矩形（屏幕坐标）。
+     */
+    lui_vec2 scroll;
+    lui_vec2 content_size;
+    lui_rect clip_rect;
+
     void* user; /* 控件自己的数据，框架不解释 */
+
+    /*
+     * user 的析构回调，可为 NULL。剪枝/销毁节点时框架调用它，让控件释放
+     * 跨帧状态（例如滚动偏移）；节点被别的控件复用时由控件自己清理。
+     */
+    void (*user_destroy)(struct lui_context* ctx, void* user);
 } lui_node;
 
 static inline void lui_node_set_layout(lui_node* node,
@@ -120,6 +147,22 @@ lui_node* lui_node_find(struct lui_context* ctx, lui_id id);
 
 /* 只查直接子节点；找不到返回 NULL。 */
 lui_node* lui_node_find_child(lui_node* parent, lui_id id);
+
+/*
+ * 命中测试：返回屏幕坐标 pos 下最上层的可交互节点（INTERACTIVE 且未被
+ * DISABLED/HIDDEN 的节点），考虑父链上的 CLIP 矩形与基础裁剪。
+ *
+ * 按"绘制顺序的逆序"遍历：后声明的兄弟在上层，子节点优先于父节点。
+ * 返回 NULL 表示没有命中。world_rect 来自上一帧布局，因此新节点在第一帧
+ * 不参与命中（与架构中的"输入用上一帧几何"一致）。
+ */
+lui_node* lui_node_hit_test(struct lui_context* ctx, lui_vec2 screen_pos);
+
+/*
+ * 释放 node->user 上的跨帧状态（如果有 user_destroy），并把 user 置空。
+ * 控件开始声明一个节点、或用户想主动丢弃控件状态时调用。
+ */
+void lui_node_clear_user(struct lui_context* ctx, lui_node* node);
 
 /*
  * 帧末剪枝：递归移除本帧未访问的节点及其子树，并清除保留节点的访问标记。

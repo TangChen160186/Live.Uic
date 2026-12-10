@@ -6,7 +6,7 @@
 2. 跑通这一章的测试/示例；
 3. 指出这一层对外暴露的契约，以及它**不**负责什么。
 
-> 状态：第 0–8 章完成。第 9 章是下一步。
+> 状态：第 0–9 章完成。第 10 章是下一步。
 
 ## 第 0 章：架构与约定
 
@@ -117,16 +117,18 @@
 - **检查点**：`"Hello"` 生成一条带 5 个字形的 TEXT 命令；`"Hi\nOK"` 测量为 16×32，第二行 y 偏移 16；非法 UTF-8 不死循环。
 - **不做什么**：不做 bidi、复杂脚本、字体文件解析、图集上传、自动折行；分别交给宿主或后续章节。
 
-## 第 9 章：基础控件
+## [第 9 章：基础控件](chapters/09-widgets.md)（已完成）
 
 - **目标**：验证核心 API 足以支撑真实控件。
-- **内容**：
-  - `button`：hover/pressed/click、焦点；
-  - `checkbox`；
-  - `slider`：拖动、键盘调整；
-  - `scroll_view`：裁剪 + 偏移 + 滚轮；
-  - `text_input`（基础版，先只支持 ASCII/UTF-8 插入删除）。
-- **检查点**：一个小面板里组合这些控件，鼠标和键盘都能操作。
+- **产出**：
+  - `lui_node_hit_test`：上一帧几何、逆序子节点、裁剪交集、HIDDEN/DISABLED 跳过；
+  - 交互状态：`hot_id`/`active_id`/`focus_id`，按下捕获、松开判定、点空白清焦点；
+  - `LUI_NODE_FLAG_INTERACTIVE/CLIP/DISABLED` 与 `clip_rect`/`scroll`/`content_size`；
+  - `button`（hover/pressed/click/焦点）、`checkbox`、`slider`（拖动 + 键盘）、`text_input`（UTF-8 插入/删除/光标）、`scroll_view`（裁剪 + 滚轮）；
+  - `lui_stack_params.allow_overflow`：滚动容器按自然尺寸排内容；
+  - 测试：按钮/复选框/滑块/文本输入/滚动的合成输入（1 组，共 12 组）。
+- **检查点**：一个 panel 里组合这些控件，鼠标和键盘都能操作；滚动容器生成带 clip 的子命令。
+- **不做什么**：不做滚动条、嵌套裁剪细节、焦点环动画、输入法；分别留给第 10、11、12 章或宿主。
 
 ## 第 10 章：裁剪与滚动
 

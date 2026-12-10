@@ -9,9 +9,9 @@
 - **核心可抽离**：分配器、布局、样式、动画、字体、绘制命令流都可以替换。
 - **不绑定图形 API**：框架不包含 OpenGL/D3D/Vulkan 后端。后端只是 `examples/` 里的消费者。
 
-> 当前状态：第 13 章"OpenGL 示例后端"已完成（Win32 + WGL 示例把 draw list 翻译成批次/裁剪/输入，库本身仍不链接 GL）。
-> 第 1–12 章的分配器、Arena、几何、颜色、命令流、帧循环、节点树、布局、paint、样式、文本、基础控件、裁剪滚动、动画与焦点已稳定。
-> 教程：[第 1 章](docs/chapters/01-core.md) · [第 2 章](docs/chapters/02-drawlist.md) · [第 3 章](docs/chapters/03-context.md) · [第 4 章](docs/chapters/04-node-tree.md) · [第 5 章](docs/chapters/05-layout.md) · [第 6 章](docs/chapters/06-paint.md) · [第 7 章](docs/chapters/07-style.md) · [第 8 章](docs/chapters/08-text.md) · [第 9 章](docs/chapters/09-widgets.md) · [第 10 章](docs/chapters/10-clip-scroll.md) · [第 11 章](docs/chapters/11-animation.md) · [第 12 章](docs/chapters/12-focus.md) · [第 13 章](docs/chapters/13-gl-example.md)。
+> 当前状态：第 14 章"可扩展性"已完成（环形布局、斑马样式、step 运动曲线、自定义 gauge 控件都只在 `tests/` 里，不改库）。
+> 第 1–13 章的分配器、Arena、几何、颜色、命令流、帧循环、节点树、布局、paint、样式、文本、基础控件、裁剪滚动、动画、焦点与 OpenGL 示例已稳定。
+> 教程：[第 1 章](docs/chapters/01-core.md) · [第 2 章](docs/chapters/02-drawlist.md) · [第 3 章](docs/chapters/03-context.md) · [第 4 章](docs/chapters/04-node-tree.md) · [第 5 章](docs/chapters/05-layout.md) · [第 6 章](docs/chapters/06-paint.md) · [第 7 章](docs/chapters/07-style.md) · [第 8 章](docs/chapters/08-text.md) · [第 9 章](docs/chapters/09-widgets.md) · [第 10 章](docs/chapters/10-clip-scroll.md) · [第 11 章](docs/chapters/11-animation.md) · [第 12 章](docs/chapters/12-focus.md) · [第 13 章](docs/chapters/13-gl-example.md) · [第 14 章](docs/chapters/14-extensions.md)。
 > 完整的架构与后续章节见 [docs/00-architecture.md](docs/00-architecture.md) 与 [docs/roadmap.md](docs/roadmap.md)。
 
 ## 设计原则
@@ -139,8 +139,8 @@ tools/premake5/       gen_vs.bat 自动下载的 premake5（忽略）
 | 11 | 动画 | **完成** |
 | 12 | 焦点与键盘 | **完成** |
 | 13 | OpenGL 示例后端 | **完成** |
-| 14 | 自定义布局/样式/动画 | 下一步 |
-| 15 | 性能与调试工具 | 待开始 |
+| 14 | 自定义布局/样式/动画 | **完成** |
+| 15 | 性能与调试工具 | 下一步 |
 
 ## 许可
 

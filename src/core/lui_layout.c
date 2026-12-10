@@ -326,9 +326,28 @@ lui_vec2 lui_layout_measure(lui_node* node, lui_vec2 available) {
         return lui_v2(0.0f, 0.0f);
     }
 
+    /*
+     * 帧内测量缓存：布局期间树、样式、文本都固定，same available 的
+     * measure 是纯函数。epoch 相同才命中；帧外调用不读也不写缓存。
+     */
+    lui_context* ctx = node->context;
+    if (ctx && ctx->in_layout &&
+        node->measure_cache_epoch == ctx->layout_epoch &&
+        node->measure_cache_available.x == available.x &&
+        node->measure_cache_available.y == available.y) {
+        return node->measure_cache_size;
+    }
+
     const lui_layout_iface* iface =
         node->layout.iface ? node->layout.iface : &lui_layout_none_iface;
-    return iface->measure(node, available);
+    lui_vec2 size = iface->measure(node, available);
+
+    if (ctx && ctx->in_layout) {
+        node->measure_cache_available = available;
+        node->measure_cache_size = size;
+        node->measure_cache_epoch = ctx->layout_epoch;
+    }
+    return size;
 }
 
 void lui_layout_arrange(lui_node* node, lui_rect final_rect) {
@@ -390,12 +409,17 @@ void lui_layout_run(lui_context* ctx) {
         return;
     }
 
+    /* 新的一帧布局：递增 epoch 使上一帧的测量缓存全部失效。 */
+    ctx->layout_epoch++;
+    ctx->in_layout = true;
+
     /* 根节点坐标系的原点固定在 (0,0)，视口的屏幕位置由 world_rect 记录。 */
     lui_rect viewport = sanitize_rect(ctx->draw_list.base_clip);
     ctx->root.rect = lui_rect_make(0.0f, 0.0f, viewport.w, viewport.h);
     ctx->root.world_rect = viewport;
 
     if (!ctx->root.first_child) {
+        ctx->in_layout = false;
         return;
     }
 
@@ -418,4 +442,6 @@ void lui_layout_run(lui_context* ctx) {
          child = child->next_sibling) {
         update_world_rec(child, viewport_pos, viewport);
     }
+
+    ctx->in_layout = false;
 }

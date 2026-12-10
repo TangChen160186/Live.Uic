@@ -1,0 +1,99 @@
+#include "lui/lui_context.h"
+
+#include <string.h>
+
+/*
+ * 创建上下文时，ctx 本身和帧 arena 的 chunk 都从同一个 allocator 出。
+ * 分配器结构体被拷贝进 ctx；arena 持有 &ctx->allocator，所以 ctx 的地址
+ * 在生命周期内必须稳定（不能 memcpy 搬家）。
+ */
+
+lui_context* lui_context_create(const lui_context_desc* desc) {
+    const lui_allocator* source =
+        (desc && desc->allocator) ? desc->allocator : lui_allocator_default();
+
+    lui_context* ctx = (lui_context*)lui_alloc(
+        source, sizeof(*ctx), LUI_ALIGNOF(lui_context));
+    if (!ctx) {
+        return NULL;
+    }
+
+    memset(ctx, 0, sizeof(*ctx));
+    ctx->allocator = *source;
+
+    ctx->layout = desc ? desc->layout : NULL;
+    ctx->style = desc ? desc->style : NULL;
+    ctx->font = desc ? desc->font : NULL;
+
+    if (!lui_arena_init(&ctx->frame_arena, &ctx->allocator,
+                        desc ? desc->frame_arena_size : 0)) {
+        /* arena 初始化失败时没有 chunk 需要释放；ctx 本身必须还回去。 */
+        lui_allocator allocator = ctx->allocator;
+        lui_free(&allocator, ctx, sizeof(*ctx), LUI_ALIGNOF(lui_context));
+        return NULL;
+    }
+
+    lui_draw_list_init(&ctx->draw_list, &ctx->allocator,
+                       desc ? desc->base_clip
+                            : lui_rect_make(0.0f, 0.0f, 0.0f, 0.0f));
+    return ctx;
+}
+
+void lui_context_destroy(lui_context* ctx) {
+    if (!ctx) {
+        return;
+    }
+
+    LUI_ASSERT(!ctx->in_frame);
+
+    /* 先把分配器拷出来：free 会释放 ctx 自身，之后不能再从 ctx 读任何字段。 */
+    lui_allocator allocator = ctx->allocator;
+    lui_draw_list_destroy(&ctx->draw_list);
+    lui_arena_destroy(&ctx->frame_arena);
+    lui_free(&allocator, ctx, sizeof(*ctx), LUI_ALIGNOF(lui_context));
+}
+
+void lui_begin_frame(lui_context* ctx, const lui_input* input, float dt) {
+    LUI_ASSERT(ctx != NULL);
+    if (!ctx) {
+        return;
+    }
+    LUI_ASSERT(!ctx->in_frame);
+    if (ctx->in_frame) {
+        return;
+    }
+
+    /* 负值和 NaN 都夹到 0；上限由宿主控制（建议 dt <= 0.1s）。 */
+    ctx->dt = (dt >= 0.0f) ? dt : 0.0f;
+
+    if (input) {
+        ctx->input = *input;
+    } else {
+        memset(&ctx->input, 0, sizeof(ctx->input));
+    }
+
+    ++ctx->frame_index;
+
+    /* 上一帧的临时内存和命令从这一刻起失效；宿主应已提交完上一帧。 */
+    lui_arena_reset(&ctx->frame_arena);
+    lui_draw_list_reset(&ctx->draw_list);
+
+    ctx->in_frame = true;
+}
+
+void lui_end_frame(lui_context* ctx) {
+    LUI_ASSERT(ctx != NULL);
+    if (!ctx) {
+        return;
+    }
+    LUI_ASSERT(ctx->in_frame);
+    if (!ctx->in_frame) {
+        return;
+    }
+
+    /*
+     * 第 3 章只收尾帧状态。第 4 章会在这里剪枝节点树，第 5 章接布局，
+     * 第 6 章接 paint；它们都依赖 draw list 在返回后仍然可读。
+     */
+    ctx->in_frame = false;
+}

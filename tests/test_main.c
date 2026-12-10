@@ -10,6 +10,7 @@ void lui_test_arena(void);
 void lui_test_math(void);
 void lui_test_color(void);
 void lui_test_drawlist(void);
+void lui_test_context(void);
 
 typedef struct test_case {
     const char* name;
@@ -22,6 +23,7 @@ int main(void) {
         {"math", lui_test_math},
         {"color", lui_test_color},
         {"drawlist", lui_test_drawlist},
+        {"context", lui_test_context},
     };
 
     int failed_cases = 0;

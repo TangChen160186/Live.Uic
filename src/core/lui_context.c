@@ -1,5 +1,6 @@
 #include "lui/lui_context.h"
 
+#include "lui/lui_anim.h"
 #include "lui/lui_style.h"
 
 #include <string.h>
@@ -26,6 +27,7 @@ lui_context* lui_context_create(const lui_context_desc* desc) {
     ctx->layout = desc ? desc->layout : NULL;
     ctx->style = desc ? desc->style : NULL;
     ctx->font = desc ? desc->font : NULL;
+    ctx->motion = desc ? desc->motion : NULL;
 
     if (!lui_arena_init(&ctx->frame_arena, &ctx->allocator,
                         desc ? desc->frame_arena_size : 0)) {
@@ -42,6 +44,7 @@ lui_context* lui_context_create(const lui_context_desc* desc) {
     /* 内嵌根不是堆上的普通节点，不占一次分配。 */
     memset(&ctx->root, 0, sizeof(ctx->root));
     ctx->root.flags = LUI_NODE_FLAG_ROOT;
+    ctx->root.opacity = 1.0f;
     ctx->current = &ctx->root;
 
     return ctx;
@@ -108,6 +111,13 @@ void lui_begin_frame(lui_context* ctx, const lui_input* input, float dt) {
     /* 上一帧的临时内存和命令从这一刻起失效；宿主应已提交完上一帧。 */
     lui_arena_reset(&ctx->frame_arena);
     lui_draw_list_reset(&ctx->draw_list);
+
+    /*
+     * 动画在命中测试之后、布局之前推进：本帧的输入仍然命中上一帧看到的
+     * 几何，而布局会看到动画后的宽高。完成回调可以在这里启动新动画，
+     * 新动画从下一帧开始推进。
+     */
+    lui_anim_run(ctx);
 
     /* 新的一帧从根开始声明；上一帧的访问标记已被剪枝清除。 */
     ctx->current = &ctx->root;

@@ -6,7 +6,7 @@
 2. 跑通这一章的测试/示例；
 3. 指出这一层对外暴露的契约，以及它**不**负责什么。
 
-> 状态：第 0–12 章完成。第 13 章是下一步。
+> 状态：第 0–13 章完成。第 14 章是下一步。
 
 ## 第 0 章：架构与约定
 
@@ -167,17 +167,17 @@
 - **检查点**：Tab 顺序稳定、删除焦点节点不悬空、键盘激活与鼠标点击返回同一结果。
 - **不做什么**：不做焦点作用域/对话框栈、方向键空间导航、输入法（IME）；留给宿主或后续章节。
 
-## 第 13 章：OpenGL 示例后端
+## [第 13 章：OpenGL 示例后端](chapters/13-gl-example.md)（已完成）
 
 - **目标**：证明框架与真实 GPU 解耦。
-- **内容**：
-  - GLFW 窗口 + OpenGL 3.3 core；
-  - 把 draw list 翻译成批次（rect / glyph）；
-  - 字体图集（stb_truetype 或预生成位图）；
-  - DPI 缩放、sRGB/混合设置；
-  - 示例 UI：面板、按钮、滑块、滚动列表。
-- **检查点**：`examples/opengl_glfw` 可独立构建运行；库本身不链接 GL/GLFW。
-- **注意**：这一章的代码**不属于** `liveui` 库目标。
+- **产出**：
+  - `examples/gl_win32/main.c`：Win32 + WGL + OpenGL 1.1 固定管线，零第三方依赖；`liveui` 不链接 GL；
+  - draw list → 顶点批次：RECT 外框/内填充、TEXT 字形四边形、IMAGE/CUSTOM tint 占位；
+  - GDI 生成 128x128 字体图集 + `lui_font_iface`（ASCII 8x16，非 ASCII 回退 `'?'`）；
+  - 每条命令的 `clip` → `glScissor`，clip 变化时 flush；DPI aware 640x480 窗口；
+  - Win32 消息 → `lui_input`（鼠标/滚轮/键位/UTF-16 代理对 → UTF-8），示例 UI 覆盖 panel/label/button/checkbox/slider/text_input/scroll_view。
+- **检查点**：`examples/gl_win32` 可独立构建运行；`liveui` 的链接依赖里没有 `opengl32`/`gdi32`/`user32`。
+- **注意**：GLFW/GL3.3、圆角、TTF 图集、sRGB framebuffer 留作练习；这一章的代码**不属于** `liveui` 库目标。
 
 ## 第 14 章：自定义扩展
 

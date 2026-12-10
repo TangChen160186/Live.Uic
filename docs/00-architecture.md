@@ -364,7 +364,7 @@ typedef struct lui_draw_list {
 
 - 框架不定义 `create_texture` / `bind_pipeline` / `draw_indexed` 之类的 vtable。
 - 框架只保证"命令流是完整、可消费的"。
-- `examples/opengl_glfw` 会实现一个具体后端：创建 GL 资源、上传字体图集、把命令翻译成 draw call。
+- `examples/gl_win32` 实现了一个具体后端：Win32 + WGL + OpenGL 1.1，创建 GL 资源、用 GDI 生成字体图集、把命令翻译成批次/裁剪/输入。
 - 使用者用 D3D12/Vulkan/Metal/自研渲染器时，只需要写自己的翻译层。
 
 这避免了"UI 框架偷偷拥有一套渲染抽象"，也避免了框架和引擎的 RHI 重复。
@@ -470,7 +470,7 @@ src/
   text/              utf8 / font cache / text layout
   widgets/           panel / label / button / slider / scroll_view
 examples/
-  opengl_glfw/       一个具体的后端示例（不属于库）
+  gl_win32/          一个具体的后端示例（不属于库）
 tests/
   test_*.c
 ```
@@ -508,6 +508,7 @@ tests/
 - 第 10 章（已完成）：有效裁剪沿树传播（自身 `world_rect` ∩ 父裁剪）、`lui_clip_begin`、滚动偏移读写与 clamp、paint/命中测试共用裁剪。
 - 第 11 章（已完成）：通道动画（x/y/w/h/opacity/color）、`lui_motion_iface` 线性/缓动/弹簧、重定向与完成回调、动画在布局前推进。
 - 第 12 章（已完成）：`FOCUSABLE` 标记、Tab/Shift+Tab 前序遍历与环绕、Enter/Space 激活、删除后的焦点回退、焦点样式复用 `LUI_STATE_FOCUSED`。
+- 第 13 章（已完成）：Win32 + WGL + OpenGL 1.1 示例后端；draw list → 顶点批次、GDI 字体图集、命令 clip → `glScissor`、Win32 输入映射；`liveui` 不链接 GL。
 - 后续章节按路线图推进。
 
 每一章都遵守同一个节奏：**先定义契约 → 写最小实现 → 用测试/示例验证 → 再扩展**。
